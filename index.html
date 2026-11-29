@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>HUNTER</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0A0A0B; --s1:#141416; --s2:#1C1C1F; --s3:#26262A; --line:#2A2A2F;
+  --tx:#F4F4F5; --mu:#8D8D96; --mu2:#5E5E66;
+  --red:#E11D2E; --red2:#FF4655; --redS:rgba(225,29,46,.14); --redL:rgba(225,29,46,.35);
+  --ok:#3DDC84; --okS:rgba(61,220,132,.12); --warn:#F5B942; --warnS:rgba(245,185,66,.12);
+  --r:18px; --safe:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--tx);font-family:Manrope,system-ui,sans-serif;font-size:15px;line-height:1.4}
+body{min-height:100vh;padding-bottom:calc(84px + var(--safe));overscroll-behavior-y:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input,textarea{font:inherit;color:var(--tx)}
+.h{font-family:Unbounded,Manrope,sans-serif;letter-spacing:-.01em}
+
+/* шапка */
+header{position:sticky;top:0;z-index:20;background:linear-gradient(var(--bg) 70%,rgba(10,10,11,0));padding:16px 18px 10px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:11px;background:var(--red);display:grid;place-items:center;box-shadow:0 6px 20px var(--redL)}
+.brand h1{font-size:20px;font-weight:800;letter-spacing:.04em}
+.brand .sub{font-size:12px;color:var(--mu);margin-top:1px}
+.demo{margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--red2);background:var(--redS);padding:4px 8px;border-radius:99px}
+
+/* чипы */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 18px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 13px;border-radius:99px;background:var(--s1);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mu)}
+.chip.on{background:var(--tx);color:#0A0A0B;border-color:var(--tx)}
+.chip b{font-weight:800;margin-left:4px;opacity:.7}
+.sortbar{display:flex;gap:4px;padding:6px 14px 2px;white-space:nowrap;overflow-x:auto;scrollbar-width:none;align-items:center;font-size:12px;color:var(--mu)}
+.sortbar button{white-space:nowrap;padding:6px 9px;border-radius:10px;font-size:12px;font-weight:700;color:var(--mu);background:transparent;border:1px solid transparent}
+.sortbar button.on{color:var(--tx);border-color:var(--line);background:var(--s1)}
+
+main{padding:6px 14px}
+.sec-t{display:flex;align-items:baseline;justify-content:space-between;margin:18px 4px 10px}
+.sec-t h2{font-size:14px;font-weight:700;letter-spacing:.02em}
+.sec-t span{font-size:12px;color:var(--mu)}
+
+/* карточка вакансии */
+.job{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px;position:relative;overflow:hidden}
+.job.hot{border-color:var(--redL);background:linear-gradient(160deg,rgba(225,29,46,.10),var(--s1) 55%)}
+.job-top{display:flex;gap:12px;align-items:flex-start}
+.ring{flex:none;width:50px;height:50px;position:relative}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:Unbounded,Manrope,sans-serif;font-size:15px;font-weight:700}
+.job-main{flex:1;min-width:0}
+.fam{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
+.job.hot .fam{color:var(--red2)}
+.job h3{font-size:16px;font-weight:700;line-height:1.25;margin:2px 0 4px}
+.meta{font-size:13px;color:var(--mu);display:flex;flex-wrap:wrap;gap:4px 10px}
+.meta .sal{color:var(--ok);font-weight:700}
+.why{margin-top:10px;font-size:13px;display:grid;gap:5px}
+.why div{display:flex;gap:7px}
+.why i{font-style:normal;flex:none}
+.line{margin-top:10px;font-size:13px;color:#D8D8DD;font-style:italic;padding:9px 11px;background:var(--s2);border-radius:12px;border-left:3px solid var(--red)}
+.acts{display:flex;gap:8px;margin-top:12px}
+.btn{height:40px;border-radius:12px;padding:0 12px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--s2);border:1px solid var(--line);white-space:nowrap}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff;flex:1}
+.btn.gh{flex:1}
+.btn.ic{width:40px;padding:0;flex:none;font-size:16px}
+.btn:active{transform:scale(.97)}
+.btn[disabled]{opacity:.5}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--s3);color:var(--mu)}
+.tag.ok{background:var(--okS);color:var(--ok)} .tag.warn{background:var(--warnS);color:var(--warn)} .tag.red{background:var(--redS);color:var(--red2)}
+
+/* воронка */
+.stage{margin-bottom:6px}
+.stage-h{display:flex;align-items:center;gap:10px;margin:18px 4px 10px}
+.stage-h .n{min-width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--s2);font-weight:800;font-size:13px}
+.stage-h h2{font-size:14px;font-weight:700}
+.mini{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.mini .r1{display:flex;justify-content:space-between;gap:10px}
+.mini h4{font-size:14px;font-weight:700;line-height:1.3}
+.mini .co{font-size:12px;color:var(--mu);margin-top:2px}
+.mini .sc{font-family:Unbounded,Manrope,sans-serif;font-size:13px;font-weight:700;color:var(--mu)}
+.mini .acts{margin-top:10px}
+.mini .btn{height:34px;font-size:12px;border-radius:10px}
+.empty{text-align:center;color:var(--mu);padding:40px 20px;font-size:14px}
+.empty .e{font-size:34px;margin-bottom:10px}
+
+/* стата */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.kpi{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.kpi .v{font-family:Unbounded,Manrope,sans-serif;font-size:26px;font-weight:700;line-height:1.1}
+.kpi .l{font-size:12px;color:var(--mu);margin-top:4px}
+.kpi.acc{background:var(--red);border-color:var(--red)} .kpi.acc .l{color:rgba(255,255,255,.8)}
+.panel{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-top:10px}
+.panel h3{font-size:13px;font-weight:700;margin-bottom:12px;color:var(--mu);letter-spacing:.02em}
+.fun{display:grid;gap:8px}
+.fun-r{display:grid;grid-template-columns:88px 1fr 34px;align-items:center;gap:10px;font-size:13px}
+.bar{height:12px;border-radius:6px;background:var(--s3);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--tx)}
+.fun-r:last-child .bar i,.bar.r i{background:var(--red)}
+.fun-r b{text-align:right;font-weight:800}
+.wk{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:6px}
+.wk .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.wk .st{width:100%;display:flex;flex-direction:column-reverse;border-radius:6px;overflow:hidden;background:var(--s2);min-height:4px}
+.wk .st i{display:block;width:100%}
+.wk .c span{font-size:10px;color:var(--mu2)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mu);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* радар */
+.src{display:flex;align-items:center;gap:12px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--mu2)}
+.dot.ok{background:var(--ok);box-shadow:0 0 0 4px var(--okS)} .dot.err{background:var(--red);box-shadow:0 0 0 4px var(--redS)}
+.src .t{flex:1;min-width:0}
+.src .t b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src .t span{font-size:12px;color:var(--mu)}
+.src .t .er{color:var(--red2)}
+.sw{flex:none;width:44px;height:26px;border-radius:99px;background:var(--s3);position:relative;transition:.2s}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--red)} .sw.on:after{left:21px}
+.add{display:flex;gap:8px;margin-top:8px}
+.add input{flex:1;height:46px;border-radius:14px;background:var(--s1);border:1px solid var(--line);padding:0 14px;outline:none}
+.add input:focus{border-color:var(--red)}
+.scan{width:100%;height:52px;border-radius:16px;background:var(--red);color:#fff;font-weight:800;font-size:15px;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 30px rgba(225,29,46,.25)}
+.hint{font-size:12px;color:var(--mu);margin:8px 4px 0}
+
+/* таббар */
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + var(--safe));z-index:30;background:rgba(20,20,22,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:22px;display:grid;grid-template-columns:repeat(5,1fr);padding:6px}
+nav button{height:54px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;position:relative;font-weight:700;color:var(--mu)}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--tx);background:var(--s2)}
+nav button.on svg{color:var(--red2)}
+nav .badge{position:absolute;margin:-26px 0 0 26px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 5px}
+
+/* шторка */
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;opacity:0;pointer-events:none;transition:.25s}
+.shade.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--s1);border-radius:24px 24px 0 0;border-top:1px solid var(--line);max-height:88vh;overflow-y:auto;transform:translateY(105%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility .3s;padding:10px 18px calc(22px + var(--safe))}
+.sheet.on{transform:none;visibility:visible}
+.x{position:absolute;top:12px;right:14px;width:34px;height:34px;border-radius:50%;background:var(--s2);color:var(--mu);font-size:14px}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--s3);margin:0 auto 14px}
+.sheet h2{padding-right:40px;font-size:18px;font-weight:700;line-height:1.25}
+.sheet .co{color:var(--mu);font-size:13px;margin-top:4px}
+.letter{white-space:pre-wrap;background:var(--s2);border-radius:14px;padding:14px;font-size:14px;line-height:1.55;margin-top:14px;border:1px solid var(--line)}
+.note-box{margin-top:12px;font-size:13px;color:var(--warn);background:var(--warnS);border-radius:12px;padding:10px 12px}
+.sheet .acts{flex-wrap:wrap}
+.sheet textarea{width:100%;min-height:70px;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;outline:none;resize:vertical}
+.dsec{margin-top:16px}.dsec h4{font-size:13px;font-weight:800;letter-spacing:.02em;margin-bottom:6px}
+.dsec ul{padding-left:18px;display:grid;gap:4px;font-size:14px;color:#DADAE0}
+.preview{margin-top:10px;font-size:13px;color:#C9C9D0}.preview b{color:var(--tx);font-weight:700}
+.kv{display:grid;gap:8px;margin-top:14px;font-size:14px}
+.kv div{display:flex;gap:8px}
+.loader{display:flex;flex-direction:column;align-items:center;gap:14px;padding:60px 0;color:var(--mu)}
+.spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--s3);border-top-color:var(--red);animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe));transform:translate(-50%,20px);background:var(--tx);color:#0A0A0B;font-weight:700;font-size:13px;padding:10px 16px;border-radius:99px;z-index:60;opacity:0;transition:.25s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="#fff"/></svg></div>
+    <div><h1 class="h">HUNTER</h1><div class="sub" id="sub">загружаю…</div></div>
+    <span class="demo hidden" id="demoTag">ДЕМО</span>
+  </div>
+</header>
+<div id="chips" class="chips"></div>
+<div id="sortbar" class="sortbar"></div>
+<main id="view"><div class="loader"><div class="spin"></div>Выхожу на охоту…</div></main>
+
+<nav id="nav">
+  <button data-t="feed" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>Лента<span class="badge hidden" id="bFeed"></span></button>
+  <button data-t="intern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/><path d="M22 9v6"/></svg>Стажки<span class="badge hidden" id="bIntern"></span></button>
+  <button data-t="pipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Воронка<span class="badge hidden" id="bPipe"></span></button>
+  <button data-t="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Стата</button>
+  <button data-t="radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 12l6-6"/><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>Радар</button>
+</nav>
+
+<div class="shade" id="shade"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><button class="x" id="closeX" aria-label="Закрыть">✕</button><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+const qs = new URLSearchParams(location.search);
+const API = qs.get('api') || '';
+const DEMO = qs.has('demo') || !(tg && tg.initData);
+let S = null, tab = 'feed', filter = 'all';
+
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0A0A0B'); tg.setBackgroundColor('#0A0A0B'); } catch (e) {} }
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const haptic = t => { try { tg.HapticFeedback.impactOccurred(t || 'light'); } catch (e) {} };
+const toast = t => { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2200); };
+const days = d => { if (!d) return null; const x = new Date(String(d).replace(' ', 'T')); return Math.floor((Date.now() - x) / 864e5); };
+const plural = (n, a, b, c) => { n = Math.abs(n) % 100; const k = n % 10; return n > 10 && n < 20 ? c : k > 1 && k < 5 ? b : k === 1 ? a : c; };
+
+async function call(action, extra) {
+  if (DEMO) return demoCall(action, extra || {});
+  const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ initData: tg.initData, action }, extra || {})) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error === 'auth' ? 'Нет доступа — открой из своего Telegram' : j.error || 'ошибка');
+  return j;
+}
+
+async function load() {
+  try {
+    S = await call('state');
+    render();
+  } catch (e) {
+    $('#view').innerHTML = `<div class="empty"><div class="e">📡</div>${esc(e.message)}<br><br><button class="btn pri" onclick="load()">Ещё раз</button></div>`;
+  }
+}
+
+// ───── рендер ─────
+const FRESH = ['scored', 'shown'];
+let sortBy = { feed: 'score', intern: 'score' }, ifilter = 'all';
+const SORTS = [['score', '🎯 Оценка'], ['date', '🕒 Свежие'], ['salary', '💰 Зарплата']];
+const salNum = j => { const m = String(j.salary || '').replace(/\s/g, '').match(/\d+/g); if (!m) return -1; let v = Math.max(...m.map(Number)); if (/грн|uah/i.test(j.salary)) v /= 45; if (/час|hour|\/h/i.test(j.salary)) v *= 168; return v; };
+function sorted(list, key) {
+  const by = { score: (a, b) => (b.score || 0) - (a.score || 0), date: (a, b) => String(b.found).localeCompare(String(a.found)), salary: (a, b) => salNum(b) - salNum(a) || (b.score || 0) - (a.score || 0) }[key];
+  return list.slice().sort(by);
+}
+function sortBar(t) { $('#sortbar').innerHTML = 'Сортировка:' + SORTS.map(([k, l]) => `<button class="${sortBy[t] === k ? 'on' : ''}" data-sort="${t}:${k}">${l}</button>`).join(''); }
+function render() {
+  if (!S) return;
+  $('#demoTag').classList.toggle('hidden', !DEMO);
+  const fresh = S.jobs.filter(j => FRESH.includes(j.status));
+  const due = S.jobs.filter(j => j.status === 'applied' && j.remind && j.remind <= new Date().toISOString().slice(0, 10));
+  $('#sub').textContent = `${fresh.length} ${plural(fresh.length, 'свежая', 'свежих', 'свежих')} · обновлено ${S.now.slice(11, 16)}`;
+  badge('#bFeed', fresh.filter(j => j.status === 'scored' && !isIntern(j)).length);
+  badge('#bIntern', fresh.filter(j => j.status === 'scored' && isIntern(j)).length);
+  badge('#bPipe', due.length);
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  $('#chips').classList.toggle('hidden', tab !== 'feed' && tab !== 'intern');
+  $('#sortbar').classList.toggle('hidden', tab !== 'feed' && tab !== 'intern');
+  ({ feed: renderFeed, intern: renderIntern, pipe: renderPipe, stats: renderStats, radar: renderRadar })[tab]();
+}
+function badge(sel, n) { const el = $(sel); el.textContent = n; el.classList.toggle('hidden', !n); }
+
+function ring(score) {
+  const c = 2 * Math.PI * 21, v = Math.max(0, Math.min(100, score || 0));
+  const col = v >= 85 ? 'var(--red)' : v >= 70 ? 'var(--tx)' : v >= 55 ? 'var(--warn)' : 'var(--mu2)';
+  return `<div class="ring"><svg width="50" height="50"><circle cx="25" cy="25" r="21" stroke="var(--s3)" stroke-width="5" fill="none"/>` +
+    `<circle cx="25" cy="25" r="21" stroke="${col}" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="${c * v / 100} ${c}"/></svg><b>${score == null ? '–' : score}</b></div>`;
+}
+function metaLine(j) {
+  const parts = [j.company, j.location, j.format && j.format !== '?' ? j.format : ''].filter(Boolean).map(esc);
+  parts.push(j.salary ? `<span class="sal">${esc(j.salary)}</span>` : '<span style="color:var(--mu2)">з/п не указана</span>');
+  return parts.join(' · ');
+}
+const isIntern = j => j.intern !== undefined ? !!j.intern : /стаж|частич|intern|trainee|graduate|part[- ]?time|prakse|практикант/i.test((j.employment || '') + ' ' + (j.level || '') + ' ' + j.title);
+const isPart = j => /частич|part/i.test((j.employment || '') + ' ' + j.title);
+function tags(j) {
+  const t = [];
+  if (j.employment) t.push(`<span class="tag ${isIntern(j) ? 'warn' : ''}">${esc(j.employment)}</span>`);
+  if (j.level) t.push(`<span class="tag">${esc(j.level)}</span>`);
+  if (j.cv) t.push(`<button class="tag red" data-link="${esc(j.cvUrl || '')}">📎 CV: ${esc(j.cv)}</button>`);
+  return t.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${t.join('')}</div>` : '';
+}
+const lines = v => String(v || '').split('\n').filter(Boolean);
+function section(icon, title, v) {
+  const l = lines(v); if (!l.length) return '';
+  return `<div class="dsec"><h4>${icon} ${title}</h4><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+}
+
+function renderFeed() {
+  const fresh = S.jobs.filter(j => FRESH.includes(j.status) && !isIntern(j));
+  sortBar('feed');
+  const fams = {};
+  fresh.forEach(j => { fams[j.family || 'Другое'] = (fams[j.family || 'Другое'] || 0) + 1; });
+  const chips = [['all', 'Все', fresh.length], ['hot', '🔥 85+', fresh.filter(j => j.score >= 85).length], ['new', 'Не видел', fresh.filter(j => j.status === 'scored').length]]
+    .concat(Object.keys(fams).sort((a, b) => fams[b] - fams[a]).map(f => ['f:' + f, f, fams[f]]));
+  $('#chips').innerHTML = chips.map(([k, t, n]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${esc(k)}">${esc(t)}<b>${n}</b></button>`).join('');
+  let list = fresh;
+  if (filter === 'hot') list = list.filter(j => j.score >= 85);
+  else if (filter === 'new') list = list.filter(j => j.status === 'scored');
+  else if (filter.startsWith('f:')) list = list.filter(j => (j.family || 'Другое') === filter.slice(2));
+  if (!list.length) {
+    $('#view').innerHTML = `<div class="empty"><div class="e">🎯</div>Свежих подходящих нет.<br>HUNTER прочёсывает источники каждый день в 18:00.<br><br><button class="btn pri" data-go="radar">Открыть радар</button></div>`;
+    return;
+  }
+  $('#view').innerHTML = sorted(list, sortBy.feed).map(jobCard).join('');
+}
+
+function renderIntern() {
+  const all = S.jobs.filter(j => FRESH.includes(j.status) && isIntern(j));
+  sortBar('intern');
+  const remote = j => /удал|віддал|remote/i.test((j.format || '') + ' ' + (j.location || ''));
+  const riga = j => /rīga|riga|рига/i.test(j.location || '');
+  const chips = [['all', 'Все', all], ['intern', '🎓 Стажировки', all.filter(j => !isPart(j))], ['part', '⏱ Part-time', all.filter(isPart)],
+    ['remote', '🌍 Удалённо', all.filter(remote)], ['riga', '📍 Рига', all.filter(riga)], ['new', 'Не видел', all.filter(j => j.status === 'scored')]];
+  $('#chips').innerHTML = chips.map(([k, t, l]) => `<button class="chip ${ifilter === k ? 'on' : ''}" data-if="${k}">${t}<b>${l.length}</b></button>`).join('');
+  const list = (chips.find(c => c[0] === ifilter) || chips[0])[2];
+  if (!list.length) {
+    $('#view').innerHTML = `<div class="empty"><div class="e">🎓</div>Свежих стажировок и part-time пока нет.<br>Ищу их на LinkedIn, cv.lv, DOU, robota.ua и work.ua каждый вечер в 18:00.</div>`;
+    return;
+  }
+  $('#view').innerHTML = sorted(list, sortBy.intern).map(jobCard).join('');
+}
+function jobCard(j) {
+  return `<div class="job ${j.score >= 85 ? 'hot' : ''}" data-open="${j.id}">
+    <div class="job-top">${ring(j.score)}<div class="job-main">
+      <div class="fam">${esc(j.family || '')}${j.status === 'scored' ? ' · <span style="color:var(--red2)">new</span>' : ''}</div>
+      <h3>${esc(j.title)}</h3><div class="meta">${metaLine(j)}</div>${tags(j)}</div></div>
+    ${lines(j.duties).length ? `<div class="preview"><b>Что делать:</b> ${esc(lines(j.duties).slice(0, 2).join('; '))}${lines(j.duties).length > 2 ? '…' : ''}</div>` : ''}
+    ${j.why || j.gaps ? `<div class="why">${j.why ? `<div><i>✅</i><span>${esc(j.why)}</span></div>` : ''}${j.gaps ? `<div><i>⚠️</i><span>${esc(j.gaps)}</span></div>` : ''}</div>` : ''}
+    ${j.line ? `<div class="line">«${esc(j.line)}»</div>` : ''}
+    <div class="acts">
+      <button class="btn gh" data-letter="${j.id}">✍️ Письмо</button>
+      <button class="btn pri" data-st="${j.id}:applied">✅ Откликнулся</button>
+      <button class="btn ic" data-st="${j.id}:saved" title="Сохранить">⭐</button>
+      <button class="btn ic" data-st="${j.id}:skip" title="Мимо">✕</button>
+    </div></div>`;
+}
+
+function renderPipe() {
+  const g = st => S.jobs.filter(j => st.includes(j.status));
+  const today = new Date().toISOString().slice(0, 10);
+  const stage = (title, items, acts, note) => `<div class="stage"><div class="stage-h"><div class="n">${items.length}</div><h2>${title}</h2></div>` +
+    (items.length ? items.map(j => `<div class="mini" data-open="${j.id}"><div class="r1"><div><h4>${esc(j.title)}</h4><div class="co">${esc(j.company)}${note ? ' · ' + note(j) : ''}</div></div><div class="sc">${j.score ?? ''}</div></div>` +
+      `<div class="acts">${acts(j)}</div></div>`).join('') : `<div class="hint" style="margin:0 4px 6px">Пусто</div>`) + `</div>`;
+  const ap = g(['applied']).sort((a, b) => (a.remind || '').localeCompare(b.remind || ''));
+  $('#view').innerHTML =
+    stage('🏆 Офферы', g(['offer']), j => `<button class="btn gh" data-open="${j.id}">Детали</button>`) +
+    stage('🎤 Собесы', g(['interview']), j => `<button class="btn pri" data-st="${j.id}:offer">🏆 Оффер</button><button class="btn gh" data-prep="${j.id}">🧠 Подготовка</button><button class="btn ic" data-st="${j.id}:rejected">✕</button>`,
+      j => { const r = lines(j.replies).pop(); return r ? '📬 ' + esc(r) : ''; }) +
+    stage('📤 Отклики', ap, j => `<button class="btn pri" data-st="${j.id}:interview">🎤 Позвали</button><button class="btn gh" data-snooze="${j.id}">⏰ +7 дн</button><button class="btn ic" data-st="${j.id}:rejected">✕</button>`,
+      j => { const d = days(j.applied); const late = j.remind && j.remind <= today; const r = lines(j.replies).pop(); return `${d == null ? '' : d + ' дн. назад'}${late ? ' · <span style="color:var(--red2);font-weight:700">пора follow-up</span>' : ''}${r ? '<br>📬 ' + esc(r) : ''}`; }) +
+    stage('⭐ Сохранённые', g(['saved']), j => `<button class="btn gh" data-letter="${j.id}">✍️ Письмо</button><button class="btn pri" data-st="${j.id}:applied">✅ Откликнулся</button><button class="btn ic" data-st="${j.id}:skip">✕</button>`) +
+    `<div class="hint" style="margin-top:18px">Отказов: ${g(['rejected']).length} · пропущено: ${g(['skip']).length}. Каждое «нет» — минус одна дверь, а не минус ты.</div>`;
+}
+
+function renderStats() {
+  const st = S.stats;
+  const max = Math.max(1, st.good);
+  const fun = [['Подходящих', st.good], ['Откликов', st.applied], ['Собесов', st.interview], ['Офферов', st.offer]];
+  const wMax = Math.max(1, ...st.weeks.map(w => w.good));
+  const fams = Object.entries(st.families).sort((a, b) => b[1] - a[1]);
+  const fMax = Math.max(1, ...fams.map(f => f[1]));
+  $('#view').innerHTML = `
+    <div class="kpis">
+      <div class="kpi acc"><div class="v h">${st.applied}</div><div class="l">откликов всего</div></div>
+      <div class="kpi"><div class="v h">${st.response}%</div><div class="l">отклик → собес</div></div>
+      <div class="kpi"><div class="v h">${st.good}</div><div class="l">подходящих вакансий</div></div>
+      <div class="kpi"><div class="v h">${st.interview}</div><div class="l">собесов и офферов</div></div>
+    </div>
+    <div class="panel"><h3>ВОРОНКА</h3><div class="fun">${fun.map(([l, v]) => `<div class="fun-r"><span>${l}</span><div class="bar"><i style="width:${Math.max(v ? 3 : 0, v / max * 100)}%"></i></div><b>${v}</b></div>`).join('')}</div></div>
+    <div class="panel"><h3>ПО НЕДЕЛЯМ</h3><div class="wk">${st.weeks.map(w => `<div class="c"><div class="st" style="height:${Math.max(4, w.good / wMax * 100)}%">
+      <i style="height:${w.good ? w.applied / w.good * 100 : 0}%;background:var(--red)"></i><i style="flex:1;background:var(--s3)"></i></div><span>${w.label}</span></div>`).join('')}</div>
+      <div class="legend"><span><i style="background:var(--s3)"></i>подходящие</span><span><i style="background:var(--red)"></i>из них отклики</span></div></div>
+    <div class="panel"><h3>НАПРАВЛЕНИЯ</h3><div class="fun">${fams.length ? fams.map(([f, v]) => `<div class="fun-r" style="grid-template-columns:130px 1fr 30px"><span>${esc(f)}</span><div class="bar r"><i style="width:${v / fMax * 100}%"></i></div><b>${v}</b></div>`).join('') : '<span class="hint">Пока нет данных</span>'}</div></div>
+    <div class="hint" style="margin:14px 4px">Всего в базе ${st.total}, ждут оценки ${st.pending}.</div>`;
+}
+
+function renderRadar() {
+  const on = S.sources.filter(s => s.on);
+  const err = on.filter(s => s.error).length;
+  $('#view').innerHTML = `
+    <button class="scan" id="scanBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 12l6-6"/><circle cx="12" cy="12" r="9"/></svg>Прочесать всё сейчас</button>
+    <div class="sec-t"><h2>Добавить</h2></div>
+    <div class="add"><input id="addUrl" placeholder="Ссылка на вакансию или карьеру компании" inputmode="url"><button class="btn pri" style="flex:none" id="addBtn">＋</button></div>
+    <div class="hint">Вакансию оценю и добавлю в ленту. Страницу карьеры на SmartRecruiters, Greenhouse, Lever, Workable или Teamtailor — поставлю на мониторинг.</div>
+    <div class="sec-t"><h2>Источники</h2><span>${on.length} вкл${err ? ` · <span style="color:var(--red2)">${err} с ошибкой</span>` : ''}</span></div>
+    ${S.sources.map(s => `<div class="src"><span class="dot ${!s.on ? '' : s.error ? 'err' : s.last ? 'ok' : ''}"></span>
+      <div class="t"><b>${esc(s.name)}</b>${s.error ? `<span class="er">${esc(s.error)}</span>` : `<span>${esc(s.type)}${s.last ? ` · ${esc(String(s.last).slice(5, 16))} · найдено ${s.found || 0}, новых ${s.added || 0}` : ' · ещё не запускался'}</span>`}</div>
+      <button class="sw ${s.on ? 'on' : ''}" data-src="${s.row}"></button></div>`).join('')}
+    <div class="hint" style="margin:10px 4px 20px">Письма LinkedIn, cv.lv, work.ua и robota.ua: включи на этих сайтах уведомления о вакансиях на свой Gmail — HUNTER их разберёт.</div>`;
+}
+
+// ───── шторки ─────
+function openSheet(html) { $('#sheetBody').innerHTML = html; $('#shade').classList.add('on'); $('#sheet').classList.add('on'); }
+function closeSheet() { $('#shade').classList.remove('on'); $('#sheet').classList.remove('on'); }
+function jobById(id) { return S.jobs.find(j => j.id === id); }
+
+function openJob(id) {
+  const j = jobById(id); if (!j) return;
+  const ST = { scored: ['Новая', 'red'], shown: ['Показана', ''], saved: ['Сохранена', 'warn'], applied: ['Отклик', 'ok'], interview: ['Собес', 'ok'], offer: ['Оффер', 'ok'], rejected: ['Отказ', ''], skip: ['Мимо', ''] };
+  const [stt, cls] = ST[j.status] || [j.status, ''];
+  openSheet(`<div style="display:flex;gap:12px;align-items:center">${ring(j.score)}<div><span class="tag ${cls}">${stt}</span> <span class="tag">${esc(j.family || '')}</span></div></div>
+    <h2 class="h" style="margin-top:12px">${esc(j.title)}</h2><div class="co">${metaLine(j)}</div>${tags(j)}
+    ${section('📋', 'Что делать', j.duties)}${section('🎯', 'Что требуют', j.requirements)}
+    ${j.skills ? `<div class="dsec"><h4>🧰 Навыки</h4><div style="display:flex;gap:6px;flex-wrap:wrap">${j.skills.split(/,\s*/).filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join('')}</div></div>` : ''}
+    ${j.perks ? `<div class="dsec"><h4>🎁 Дают</h4><div style="font-size:14px;color:#DADAE0">${esc(j.perks)}</div></div>` : ''}
+    ${!j.duties && !j.requirements ? '<div class="hint" style="margin:14px 0 0">Описание не подтянулось — детали по ссылке.</div>' : ''}
+    ${j.replies ? section('📬', 'Ответы работодателя', j.replies) : ''}
+    <div class="kv">${j.verdict ? `<div><i>🧭</i><span>Вердикт: <b>${esc(j.verdict)}</b></span></div>` : ''}${j.why ? `<div><i>✅</i><span>${esc(j.why)}</span></div>` : ''}${j.gaps ? `<div><i>⚠️</i><span>${esc(j.gaps)}</span></div>` : ''}
+      <div><i>📡</i><span>${esc(j.source)} · ${esc(String(j.found).slice(0, 10))}</span></div>${j.applied ? `<div><i>📤</i><span>Отклик ${esc(String(j.applied).slice(0, 10))}${j.remind ? ', напомню ' + esc(j.remind) : ''}</span></div>` : ''}</div>
+    ${j.line ? `<div class="line">«${esc(j.line)}»</div>` : ''}
+    <textarea id="note" placeholder="Заметка: кому писал, что спросить, зарплата…">${esc(j.note || '')}</textarea>
+    <div class="acts"><button class="btn pri" data-link="${esc(j.url)}">Открыть вакансию ↗</button><button class="btn gh" data-letter="${j.id}">✍️ Письмо</button></div>
+    <div class="acts"><button class="btn gh" data-savenote="${j.id}">💾 Сохранить заметку</button>${j.status !== 'applied' ? `<button class="btn gh" data-st="${j.id}:applied">✅ Откликнулся</button>` : `<button class="btn gh" data-st="${j.id}:interview">🎤 Позвали</button>`}</div>`);
+}
+
+async function openLetter(id, force) {
+  const j = jobById(id);
+  openSheet(`<h2 class="h">Сопроводительное</h2><div class="co">${esc(j.company)} · ${esc(j.title)}</div><div class="loader" style="padding:40px 0"><div class="spin"></div>${force ? 'Переписываю…' : j.hasLetter ? 'Достаю…' : 'Пишу под вакансию, ~20 секунд…'}</div>`);
+  try {
+    const r = await call('letter', { id, force: !!force });
+    j.hasLetter = true;
+    const [letter, note] = r.text.split(/\n-{3,}\n/);
+    openSheet(`<h2 class="h">Сопроводительное</h2><div class="co">${esc(j.company)} · ${esc(j.title)}</div>
+      <div class="letter" id="letterText">${esc(letter.trim())}</div>${note ? `<div class="note-box">📝 ${esc(note.trim())}</div>` : ''}
+      <div class="acts"><button class="btn pri" id="copyBtn">📋 Скопировать</button><button class="btn gh" data-reletter="${id}">🔁 Переписать</button></div>
+      <div class="acts"><button class="btn gh" data-link="${esc(j.url)}">Открыть вакансию ↗</button>${j.status !== 'applied' ? `<button class="btn gh" data-st="${id}:applied">✅ Отправил</button>` : ''}</div>`);
+    $('#copyBtn').onclick = () => { copy(letter.trim()); };
+  } catch (e) { openSheet(`<div class="empty"><div class="e">😬</div>${esc(e.message)}</div>`); }
+}
+function copy(t) {
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Скопировал ✅'))
+    .catch(() => { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); toast('Скопировал ✅'); });
+  haptic('medium');
+}
+
+// ───── действия ─────
+const ST_TOAST = { applied: 'Отклик записан 💪 Напомню про follow-up', saved: 'Сохранил ⭐', skip: 'Мимо', interview: 'Жёстко! Шпаргалка — в чате', offer: '🏆 ОФФЕР!', rejected: 'Их потеря. Дальше 👊' };
+async function setStatus(id, status) {
+  const j = jobById(id); const prev = j.status;
+  j.status = status; if (status === 'applied' && !j.applied) j.applied = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  haptic(status === 'skip' ? 'light' : 'medium'); toast(ST_TOAST[status] || 'Готово'); closeSheet(); render();
+  try {
+    const r = await call('status', { id, status });
+    Object.assign(j, r.job || {});
+    if (status === 'interview') call('prep', { id }).catch(() => {});
+    render();
+  } catch (e) { j.status = prev; render(); toast('Не сохранилось: ' + e.message); }
+}
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-sort],[data-if],[data-st],[data-letter],[data-reletter],[data-open],[data-f],[data-go],[data-link],[data-snooze],[data-prep],[data-src],[data-savenote],nav button,#scanBtn,#addBtn,#shade,#closeX');
+  if (!t) return;
+  if (t.matches('nav button')) { tab = t.dataset.t; window.scrollTo(0, 0); haptic(); return render(); }
+  if (t.id === 'shade' || t.id === 'closeX') return closeSheet();
+  if (t.dataset.st) { e.stopPropagation(); const [id, st] = t.dataset.st.split(':'); return setStatus(id, st); }
+  if (t.dataset.letter) { e.stopPropagation(); return openLetter(t.dataset.letter); }
+  if (t.dataset.reletter) return openLetter(t.dataset.reletter, true);
+  if (t.dataset.f) { filter = t.dataset.f; haptic(); return renderFeed(); }
+  if (t.dataset.if) { ifilter = t.dataset.if; haptic(); return renderIntern(); }
+  if (t.dataset.sort) { const [tb, k] = t.dataset.sort.split(':'); sortBy[tb] = k; haptic(); return render(); }
+  if (t.dataset.go) { tab = t.dataset.go; return render(); }
+  if (t.dataset.link) { e.stopPropagation(); return tg && tg.openLink ? tg.openLink(t.dataset.link) : window.open(t.dataset.link, '_blank'); }
+  if (t.dataset.snooze) { e.stopPropagation(); const r = await call('snooze', { id: t.dataset.snooze }); Object.assign(jobById(t.dataset.snooze), r.job || {}); toast('Напомню через 7 дней ⏰'); return render(); }
+  if (t.dataset.prep) { e.stopPropagation(); await call('prep', { id: t.dataset.prep }); return toast('Шпаргалка улетела в чат 🧠'); }
+  if (t.dataset.savenote) { await call('note', { id: t.dataset.savenote, note: $('#note').value }); jobById(t.dataset.savenote).note = $('#note').value; toast('Заметку сохранил'); return closeSheet(); }
+  if (t.dataset.src) {
+    const s = S.sources.find(x => String(x.row) === t.dataset.src); s.on = !s.on; haptic(); renderRadar();
+    try { S = await call('source', { row: s.row, on: s.on }); } catch (er) { s.on = !s.on; toast(er.message); } return render();
+  }
+  if (t.id === 'scanBtn') {
+    t.disabled = true; t.innerHTML = '<div class="spin" style="width:20px;height:20px;border-width:2px;border-top-color:#fff"></div>Прочёсываю… до 2 минут';
+    try { const r = await call('scan'); S = r; toast(`Новых ${r.added}, оценил ${r.scored}`); } catch (er) { toast(er.message); }
+    return render();
+  }
+  if (t.id === 'addBtn') {
+    const url = $('#addUrl').value.trim(); if (!/^https?:\/\//.test(url)) return toast('Вставь ссылку целиком, с https://');
+    t.disabled = true; toast('Смотрю ссылку…');
+    try { S = await call('add', { url }); toast('Готово — результат и в чате'); } catch (er) { toast(er.message); }
+    return render();
+  }
+  if (t.dataset.open) return openJob(t.dataset.open);
+});
+
+// ───── демо-режим (без Telegram) ─────
+function demoCall(action, x) {
+  return new Promise(res => setTimeout(() => {
+    if (action === 'state') return res(Object.assign({ ok: true }, JSON.parse(JSON.stringify(DEMO_STATE))));
+    if (action === 'letter') return res({ ok: true, text: DEMO_LETTER });
+    if (action === 'status') { const j = DEMO_STATE.jobs.find(j => j.id === x.id); j.status = x.status; return res({ ok: true, job: j }); }
+    if (action === 'scan') return res(Object.assign({ ok: true, added: 3, scored: 3 }, DEMO_STATE));
+    res(Object.assign({ ok: true }, DEMO_STATE));
+  }, action === 'letter' ? 700 : 250));
+}
+const DEMO_LETTER = `Dear Hiring Team,
+
+I work as a Game Presenter at Evolution in Riga, so I see live casino games from the inside every day: how rounds run, where mistakes happen and when a situation needs to be escalated.
+
+Before that, I spent three years at an international crypto exchange. In customer support I handled account, transaction and verification requests, and I flagged suspicious deposits from low-reputation exchangers to the responsible team. As a Partnership Manager I researched partners and their products before B2B deals.
+
+I am now finishing a Master's in Business Management with a thesis on risk management in iGaming, and I use Excel daily (SUMIFS, COUNTIFS, IF/IFS). I would be glad to bring this mix of game knowledge and risk awareness to your Fraud team.
+
+Kind regards,
+Kyrylo Trushyn
+---
+Проверь: можно ли упоминать, что ты сейчас в Evolution, если вакансия у конкурента.`;
+const DJ = (o) => Object.assign({ cv: /Account|Sales/.test(o.family) ? 'Account / Partnership / Sales' : /Trust|Oper|Support/.test(o.family) ? 'Trust & Safety / Operations' : o.company === 'Evolution' ? 'GIR (Evolution)' : 'Fraud / Risk / AML / Payments', cvUrl: 'https://claude.ai/artifact/4BfhfWnj5NfQivUH6FJgyG', format: '', salary: '', note: '', applied: '', remind: '', hasLetter: false, verdict: 'подаваться', found: '2026-11-23 05:30' }, o);
+const DEMO_STATE = {
+  now: '2026-11-23 10:30', threshold: 60,
+  jobs: [
+    DJ({ id: 'j1', source: 'Evolution', company: 'Evolution', title: 'Junior GIR Risk Analyst', location: 'Riga', format: 'офис', score: 91, employment: 'полная ставка', level: 'junior',
+      duties: 'Мониторить live-игры и раунды на подозрительную активность\nРасследовать кейсы advantage play и сговора\nГотовить отчёты для операторов\nЭскалировать инциденты по протоколу',
+      requirements: 'Английский B2\nВнимательность к деталям, аналитическое мышление\nГотовность работать по сменам\nОпыт в iGaming будет плюсом', skills: 'Excel, SQL (плюс), Power BI (плюс)', perks: 'Обучение, медстраховка, внутренний рост', family: 'Fraud/Risk', status: 'scored', why: 'Знаешь live-игры изнутри и уже в компании — внутренний переход', gaps: 'Просят SQL на базовом уровне', line: 'Тю, бро, это прям твой этаж — только лифт другой. Подавайся сегодня.' }),
+    DJ({ id: 'j2', source: 'cv.lv (письма)', company: 'Entain NCE', title: 'Payment Analyst', location: 'Rīga', format: 'офис', salary: '€1 600–2 100', score: 86, family: 'Payments', status: 'scored', why: 'Фрод-проверки платежей + опыт с транзакциями в поддержке', gaps: 'Желателен латышский', line: 'Optibet-движ, платежи и фрод — шаришь в этом с биржи.' }),
+    DJ({ id: 'j3', source: 'Mintos', company: 'Mintos', title: 'AML Analyst (CDD)', location: 'Riga', format: 'гибрид', salary: '€2 300–2 700', score: 64, family: 'KYC/AML', status: 'shown', verdict: 'можно попробовать', why: 'Финтех, Рига, гибрид', gaps: 'Хотят 2+ года именно в AML', line: 'Планка повыше, но попытка не пытка — закинь с упором на биржу.' }),
+    DJ({ id: 'j13', source: 'LinkedIn · стажировки и part-time', company: 'Luminor', title: 'AML Intern (part-time)', location: 'Riga', format: 'гибрид', score: 77, family: 'KYC/AML', status: 'scored', employment: 'стажировка', level: 'стажёр',
+      duties: 'Помогать команде AML со скринингом клиентов\nПроверять документы KYC\nВести реестр кейсов в Excel', requirements: 'Студент магистратуры или бакалавриата\nАнглийский B2, латышский будет плюсом\n20–30 часов в неделю', skills: 'Excel, внимательность', why: 'Студент магистратуры, опыт верификации на бирже', gaps: 'Английский B2 в требованиях', line: 'Стажка в банке — вход в AML с чёрного хода, по кайфу.' }),
+    DJ({ id: 'j14', source: 'robota.ua · стажер віддалено', company: 'Betinvest', title: 'Стажер відділу антифроду', location: 'Київ, віддалено', format: 'удалённо', salary: '15000–20000 грн', score: 74, family: 'Fraud/Risk', status: 'scored', employment: 'стажировка', level: 'стажёр', found: '2026-11-24 18:12',
+      duties: 'Перевіряти підозрілі ставки і бонус-абʼюз\nВести кейси в таблиці\nДопомагати аналітикам з репортами', requirements: 'Студент або випускник\nУважність, Excel\nАнглійська B1', skills: 'Excel, Google Sheets', why: 'iGaming и антифрод, удалённо', gaps: '', line: 'Стажка в антифроде беттинга — прямо под твой диплом.' }),
+    DJ({ id: 'j15', source: 'cv.lv · prakse', company: 'Swedbank', title: 'Part-time KYC Assistant', location: 'Rīga', format: 'гибрид', salary: '€900–1100 (bruto)', score: 68, family: 'KYC/AML', status: 'shown', employment: 'частичная занятость', level: 'junior', found: '2026-11-23 18:20',
+      duties: 'Проверять документы клиентов\nОбновлять данные KYC', requirements: 'Английский B2\nЛатышский — плюс\n20 часов в неделю', skills: 'Excel', why: 'Опыт верификации на бирже', gaps: 'Английский B2', line: 'Подработка в банке — норм старт в KYC.' }),
+    DJ({ id: 'j16', source: 'LinkedIn · стажировки удалённо', company: 'Kindred Group', title: 'Payments Operations Intern', location: 'Remote, EU', format: 'удалённо', score: 63, family: 'Payments', status: 'scored', employment: 'стажировка', level: 'стажёр', found: '2026-11-24 18:10',
+      duties: 'Разбирать ошибки платежей\nГотовить отчёты по чарджбэкам', requirements: 'Студент\nАнглийский B2', skills: 'Excel', why: 'iGaming-платежи', gaps: 'Английский B2', line: 'Средняк, но удалёнка — пробуй.' }),
+    DJ({ id: 'j4', source: 'DOU · fraud', company: 'Casinoso', title: 'Risk, Anti-Fraud & KYC Manager', location: 'віддалено', format: 'удалённо', score: 78, family: 'Fraud/Risk', status: 'scored', why: 'iGaming, удалёнка, русский/украинский в плюс', gaps: 'Хотят опыт с бонус-абьюзом', line: 'Удалёнка в iGaming — по кайфу, залетаем.' }),
+    DJ({ id: 'j5', source: 'GoCardless', company: 'GoCardless', title: 'AML&E Operations Analyst', location: 'Riga, Latvia', format: 'гибрид', score: 72, family: 'KYC/AML', status: 'shown', why: 'Опыт верификации и подозрительных транзакций', gaps: 'Контракт на 12 месяцев', line: 'Норм вход в AML, хоть и на год.' }),
+    DJ({ id: 'j6', source: 'Djinni · всё свежее', company: 'NeverEnding', title: 'Key Account Manager (iGaming)', location: 'Remote, EU', format: 'удалённо', score: 74, family: 'Account/Partnership', status: 'scored', why: 'Два года B2B-партнёрств', gaps: 'Английский C1 в требованиях', line: 'B2B ты качал, но английский у них жёсткий — учти.' }),
+    DJ({ id: 'j7', source: 'Clear Junction', company: 'Clear Junction', title: 'Periodical Monitoring Analyst', location: 'Riga', format: 'офис', score: 69, family: 'KYC/AML', status: 'shown', verdict: 'можно попробовать', why: 'Мониторинг клиентов — близко к твоему опыту', gaps: 'Желателен опыт 1st Line of Defence', line: 'Средняк, но как запасной — норм.' }),
+    DJ({ id: 'j8', source: 'SEB', company: 'SEB', title: 'KYC Regulatory Analyst', location: 'Rīga', format: 'гибрид', score: 75, family: 'KYC/AML', status: 'applied', applied: '2026-11-12 16:40', remind: '2026-11-19', hasLetter: true, why: 'KYC Center Riga берёт без опыта в AML', gaps: '' }),
+    DJ({ id: 'j9', source: 'Ссылка от тебя', company: 'Paybis', title: 'Junior Payments Analyst', location: 'Riga', score: 80, family: 'Payments', status: 'applied', applied: '2026-11-20 15:30', remind: '2026-11-27', hasLetter: true }),
+    DJ({ id: 'j10', source: 'LinkedIn (письма)', company: 'TELUS Digital', title: 'Trust & Safety Specialist (Russian)', location: 'Riga', score: 70, family: 'Trust&Safety', status: 'interview', applied: '2026-11-06 18:00', replies: '18.11 📥 Отклик получен: автоответ рекрутинговой системы\n24.11 🎤 Приглашение на собеседование: HR-звонок 20 минут, просят выбрать слот до пятницы' }),
+    DJ({ id: 'j11', source: 'cv.lv (письма)', company: 'GR8 Tech', title: 'Middle KYC Specialist', location: 'Rīga', score: 73, family: 'KYC/AML', status: 'saved' }),
+    DJ({ id: 'j12', source: 'DOU · Sales', company: 'JustMarkets Tech', title: 'Junior Sales Manager', location: 'віддалено', score: 61, family: 'Sales/BD', status: 'rejected' })
+  ],
+  stats: { total: 148, pending: 2, good: 31, fresh: 4, applied: 9, interview: 1, offer: 0, rejected: 3, response: 11,
+    weeks: [['28.09', 2, 0], ['05.10', 4, 1], ['12.10', 3, 1], ['19.10', 5, 2], ['26.10', 4, 1], ['02.11', 6, 2], ['09.11', 3, 1], ['16.11', 4, 1]].map(([label, good, applied]) => ({ label, good, applied, found: good * 4 })),
+    families: { 'KYC/AML': 11, 'Fraud/Risk': 7, 'Payments': 5, 'Account/Partnership': 4, 'Trust&Safety': 2, 'Sales/BD': 2 } },
+  sources: [
+    ['smartrecruiters', 'Evolution', '11-23 08:31', 64, 1], ['greenhouse', 'GoCardless', '11-23 08:31', 41, 0], ['lever_eu', 'SEB', '11-23 08:31', 23, 0],
+    ['teamtailor', 'Mintos', '11-23 08:31', 12, 0], ['workable', 'Clear Junction', '11-23 08:31', 7, 0], ['rss', 'DOU · fraud', '11-23 08:31', 10, 1],
+    ['rss', 'DOU · Account Manager', '11-23 08:31', 40, 0], ['rss', 'Djinni · всё свежее', '11-23 08:31', 100, 2], ['gmail', 'LinkedIn (письма)', '11-23 08:32', 6, 1], ['gmail', 'cv.lv (письма)', '11-23 08:32', 4, 1]
+  ].map(([type, name, last, found, added], i) => ({ row: i + 2, on: true, type, name, last: '2026-' + last, found, added, error: '' }))
+    .concat([{ row: 20, on: true, type: 'workable', name: 'MADFIN', last: '2026-11-23 08:31', found: 0, added: 0, error: 'HTTP 404' }, { row: 21, on: false, type: 'gmail', name: 'Djinni (письма)', last: '', found: '', added: '', error: '' }])
+};
+
+load();
+</script>
+</body>
+</html>

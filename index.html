@@ -2,530 +2,1160 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>HUNTER</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>COACH</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0A0A0B; --s1:#141416; --s2:#1C1C1F; --s3:#26262A; --line:#2A2A2F;
-  --tx:#F4F4F5; --mu:#8D8D96; --mu2:#5E5E66;
-  --red:#E11D2E; --red2:#FF4655; --redS:rgba(225,29,46,.14); --redL:rgba(225,29,46,.35);
-  --ok:#3DDC84; --okS:rgba(61,220,132,.12); --warn:#F5B942; --warnS:rgba(245,185,66,.12);
-  --r:18px; --safe:env(safe-area-inset-bottom,0px);
+  /* layout: phone column, bottom tab bar — Еда / Зал / Вес */
+  --bg:#f3f1fb; --surface:#ffffff; --ink:#1d1a2e; --muted:#6c6787; --line:#e3dff2;
+  --prot:#ff5d73; --fat:#ffb020; --carb:#18b3a4; --kcal:#7a5cff;
+  --m1:#ffb020; --m2:#ff5d73; --m3:#7a5cff; --m4:#18b3a4; --m5:#3d8bff;
+  --done:#21c46b; --warn:#ff8a00;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --body:"Manrope","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
-html,body{background:var(--bg);color:var(--tx);font-family:Manrope,system-ui,sans-serif;font-size:15px;line-height:1.4}
-body{min-height:100vh;padding-bottom:calc(84px + var(--safe));overscroll-behavior-y:none}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-input,textarea{font:inherit;color:var(--tx)}
-.h{font-family:Unbounded,Manrope,sans-serif;letter-spacing:-.01em}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14121f; --surface:#1f1c30; --ink:#f4f2ff; --muted:#a39fbf; --line:#332f4b;
+    --prot:#ff7488; --fat:#ffc04d; --carb:#33d1c1; --kcal:#9b85ff;
+    --m1:#ffc04d; --m2:#ff7488; --m3:#9b85ff; --m4:#33d1c1; --m5:#6aa6ff; --done:#3ad882; --warn:#ffa940;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14121f; --surface:#1f1c30; --ink:#f4f2ff; --muted:#a39fbf; --line:#332f4b;
+  --prot:#ff7488; --fat:#ffc04d; --carb:#33d1c1; --kcal:#9b85ff;
+  --m1:#ffc04d; --m2:#ff7488; --m3:#9b85ff; --m4:#33d1c1; --m5:#6aa6ff; --done:#3ad882; --warn:#ffa940;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:25px;font-weight:800;line-height:1.15}
+h2{font-size:18px;font-weight:700}
+.sub{color:var(--muted);font-size:14px;margin-top:4px}
+.num{font-variant-numeric:tabular-nums}
+.tab{display:none;flex-direction:column;gap:16px}
+.tab.on{display:flex}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:22px;padding:16px}
+.sync{font-size:12px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+.sync.ok i{background:var(--done)} .sync.err i{background:var(--prot)}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 
-/* шапка */
-header{position:sticky;top:0;z-index:20;background:linear-gradient(var(--bg) 70%,rgba(10,10,11,0));padding:16px 18px 10px}
-.brand{display:flex;align-items:center;gap:10px}
-.logo{width:34px;height:34px;border-radius:11px;background:var(--red);display:grid;place-items:center;box-shadow:0 6px 20px var(--redL)}
-.brand h1{font-size:20px;font-weight:800;letter-spacing:.04em}
-.brand .sub{font-size:12px;color:var(--mu);margin-top:1px}
-.demo{margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--red2);background:var(--redS);padding:4px 8px;border-radius:99px}
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:2px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+nav button{font:800 13px var(--body);color:var(--muted);background:transparent;border:0;border-radius:16px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+nav button .big{font-size:24px;line-height:1}
+nav button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--kcal);outline-offset:2px}
 
-/* чипы */
-.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 18px 4px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;padding:8px 13px;border-radius:99px;background:var(--s1);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--mu)}
-.chip.on{background:var(--tx);color:#0A0A0B;border-color:var(--tx)}
-.chip b{font-weight:800;margin-left:4px;opacity:.7}
-.sortbar{display:flex;gap:4px;padding:6px 14px 2px;white-space:nowrap;overflow-x:auto;scrollbar-width:none;align-items:center;font-size:12px;color:var(--mu)}
-.sortbar button{white-space:nowrap;padding:6px 9px;border-radius:10px;font-size:12px;font-weight:700;color:var(--mu);background:transparent;border:1px solid transparent}
-.sortbar button.on{color:var(--tx);border-color:var(--line);background:var(--s1)}
+/* food */
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:6px}
+.switch button{font:700 15px var(--body);color:var(--muted);background:transparent;border:0;border-radius:13px;padding:12px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.switch button .big{font-size:24px;line-height:1}
+.switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.hint{font-size:13px;color:var(--muted);text-align:center;margin-top:-8px}
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar-top{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:14px}
+.bar-top b{font-size:17px}
+.track{height:14px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:5px}
+.fill{height:100%;width:0;border-radius:99px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.score{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.score .pct{font-family:var(--display);font-size:40px;font-weight:800;line-height:1}
+.dots{display:flex;gap:6px}
+.dot{width:16px;height:16px;border-radius:50%;background:var(--line)}
+.dot.on{background:var(--done)}
+.meal{background:var(--surface);border-radius:22px;border:2px solid var(--line);border-left:10px solid var(--c);padding:14px 14px 14px 16px}
+.meal.done{border-color:var(--done);border-left-color:var(--done)}
+.meal.done .items{opacity:.55}
+.meal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.meal-head h3{font-size:17px}
+.when{font-size:13px;color:var(--muted);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.chip{font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;color:#1d1a2e;background:var(--line)}
+.chip.p{background:var(--prot)} .chip.f{background:var(--fat)} .chip.c{background:var(--carb)} .chip.k{background:var(--kcal);color:#fff}
+.chip.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.items{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column}
+.items li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.items li:last-child{border-bottom:0}
+.em{font-size:21px;text-align:center}
+.items li.box-h{display:block;font-weight:800;font-size:13px;color:var(--muted);padding:10px 0 2px;border-bottom:0}
+.how{margin-top:10px;font-size:13px;color:var(--muted);font-weight:600;padding:8px 10px;border-radius:12px;background:var(--bg)}
+.what{font-weight:600}
+.what small{display:block;color:var(--muted);font-weight:600;font-size:12px}
+.g{font-family:var(--display);font-weight:700;font-size:17px;white-space:nowrap}
+.g small{font-family:var(--body);font-size:12px;color:var(--muted);font-weight:700}
+.pill{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--c) 18%,transparent);border-radius:12px;padding:6px 10px}
+.btn{font:800 16px var(--body);border:0;border-radius:16px;padding:14px 16px;width:100%;margin-top:12px;cursor:pointer;background:var(--c,var(--ink));color:#1d1a2e;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:scale(.98)}
+.btn.light{color:#fff}
+.meal.done .btn{background:var(--done);color:#0d2a18}
+.btn.dark{background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--muted);border:2px dashed var(--line);font-size:14px}
+.list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.chk{display:flex;align-items:center;gap:12px;font:600 15px var(--body);color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:12px;cursor:pointer;text-align:left;width:100%}
+.chk .box{flex:none;width:28px;height:28px;border-radius:9px;border:3px solid var(--muted);display:grid;place-items:center;font-weight:900;color:transparent}
+.chk[aria-pressed="true"]{border-color:var(--done)}
+.chk[aria-pressed="true"] .box{background:var(--done);border-color:var(--done);color:#fff}
+.chk small{display:block;color:var(--muted);font-size:12px}
+.water{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:12px}
+.glass{aspect-ratio:3/4;border-radius:8px 8px 12px 12px;border:3px solid var(--m5);background:transparent;cursor:pointer;position:relative;overflow:hidden;padding:0}
+.glass::after{content:"";position:absolute;left:0;right:0;bottom:0;height:0;background:var(--m5);transition:height .35s}
+.glass.on::after{height:100%}
+.steppers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stepper{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:10px;text-align:center}
+.stepper .lbl{font-size:13px;font-weight:700;color:var(--muted)}
+.stepper .row{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:4px}
+.stepper button{width:38px;height:38px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font:800 20px var(--body);cursor:pointer}
+.stepper output{font-family:var(--display);font-size:24px;font-weight:800;min-width:28px}
+.shop{list-style:none;margin:12px 0 0;padding:0}
+.shop li{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.shop li:last-child{border-bottom:0}
+.shop .q{font-weight:800;text-align:right}
+.shop .q small{display:block;color:var(--muted);font-size:12px;font-weight:600}
 
-main{padding:6px 14px}
-.sec-t{display:flex;align-items:baseline;justify-content:space-between;margin:18px 4px 10px}
-.sec-t h2{font-size:14px;font-weight:700;letter-spacing:.02em}
-.sec-t span{font-size:12px;color:var(--mu)}
+/* gym */
+.wk{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ex{background:var(--surface);border:2px solid var(--line);border-left:10px solid var(--m3);border-radius:22px;padding:14px 14px 14px 16px}
+.ex.done{border-color:var(--done);border-left-color:var(--done)}
+.ex-head{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:start}
+.ex-n{font-family:var(--display);font-weight:800;font-size:20px;line-height:1.2}
+.ex-name{font-weight:800;font-size:16px;line-height:1.3}
+.ex-sets{font-family:var(--display);font-weight:700;font-size:15px;margin-top:4px}
+.ex-c{font-size:13px;color:var(--muted);margin-top:8px}
+.last{font-size:13px;font-weight:700;margin-top:8px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--done) 15%,transparent);display:inline-block}
+.last.none{background:var(--bg);color:var(--muted)}
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.inputs label{font-size:12px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.inputs input{font:800 18px var(--body);color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px;width:100%}
+.ex-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.ex-btns .btn{margin-top:0;font-size:15px;padding:12px 8px}
+.tick{width:34px;height:34px;border-radius:10px;border:3px solid var(--muted);background:transparent;cursor:pointer;font-weight:900;color:transparent;font-size:18px}
+.ex.done .tick{background:var(--done);border-color:var(--done);color:#fff}
+.target{margin-top:10px;padding:10px 12px;border-radius:14px;font-weight:800;font-size:15px;background:var(--bg);border:2px solid var(--line)}
+.target small{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-top:2px}
+.target.up{border-color:var(--done);background:color-mix(in srgb,var(--done) 14%,transparent)}
+.target.down,.target.stall{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.spark{display:flex;align-items:center;gap:10px;margin-top:8px}
+.spark svg{flex:1;height:44px}
+.delta{font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.delta.pos{background:color-mix(in srgb,var(--done) 20%,transparent)} .delta.neg{background:color-mix(in srgb,var(--warn) 22%,transparent)} .delta.zero{background:var(--bg);color:var(--muted)}
+.tipbox{margin-top:12px;white-space:pre-wrap;font-weight:600;font-size:15px;padding:12px;border-radius:14px;background:var(--bg)}
+.prog{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-direction:column;gap:12px}
+.prog li{border-bottom:1px dashed var(--line);padding-bottom:10px}
+.prog li:last-child{border-bottom:0}
+.prog .pn{font-weight:800;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+a.vid{font-size:13px;font-weight:800;color:var(--m3);text-decoration:none;display:inline-block;margin-top:8px}
+.timer{position:fixed;inset:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}
+.timer.on{display:flex}
+.ring{position:relative;width:240px;height:240px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:58px;font-weight:800}
+.timer .row{display:flex;gap:10px}
+.timer .row .btn{width:auto;margin:0;padding:12px 18px}
 
-/* карточка вакансии */
-.job{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px;position:relative;overflow:hidden}
-.job.hot{border-color:var(--redL);background:linear-gradient(160deg,rgba(225,29,46,.10),var(--s1) 55%)}
-.job-top{display:flex;gap:12px;align-items:flex-start}
-.ring{flex:none;width:50px;height:50px;position:relative}
-.ring svg{transform:rotate(-90deg)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font-family:Unbounded,Manrope,sans-serif;font-size:15px;font-weight:700}
-.job-main{flex:1;min-width:0}
-.fam{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
-.job.hot .fam{color:var(--red2)}
-.job h3{font-size:16px;font-weight:700;line-height:1.25;margin:2px 0 4px}
-.meta{font-size:13px;color:var(--mu);display:flex;flex-wrap:wrap;gap:4px 10px}
-.meta .sal{color:var(--ok);font-weight:700}
-.why{margin-top:10px;font-size:13px;display:grid;gap:5px}
-.why div{display:flex;gap:7px}
-.why i{font-style:normal;flex:none}
-.line{margin-top:10px;font-size:13px;color:#D8D8DD;font-style:italic;padding:9px 11px;background:var(--s2);border-radius:12px;border-left:3px solid var(--red)}
-.acts{display:flex;gap:8px;margin-top:12px}
-.btn{height:40px;border-radius:12px;padding:0 12px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--s2);border:1px solid var(--line);white-space:nowrap}
-.btn.pri{background:var(--red);border-color:var(--red);color:#fff;flex:1}
-.btn.gh{flex:1}
-.btn.ic{width:40px;padding:0;flex:none;font-size:16px}
-.btn:active{transform:scale(.97)}
-.btn[disabled]{opacity:.5}
-.tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--s3);color:var(--mu)}
-.tag.ok{background:var(--okS);color:var(--ok)} .tag.warn{background:var(--warnS);color:var(--warn)} .tag.red{background:var(--redS);color:var(--red2)}
+.setrows{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.sethead,.setrow{display:grid;grid-template-columns:30px 1fr 18px 1fr;gap:6px;align-items:center}
+.sethead{font-size:12px;font-weight:700;color:var(--muted)}
+.setrow b{font-family:var(--display);font-size:16px;text-align:center;color:var(--muted)}
+.setrow span{text-align:center;color:var(--muted);font-weight:800}
+.setrow input{font:800 18px var(--body);color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:9px 10px;width:100%;min-width:0}
+.setrow input::placeholder{color:var(--muted);opacity:.7}
+.addset{background:none;border:0;color:var(--m3);font:800 14px var(--body);padding:6px 0;cursor:pointer;text-align:left}
+.swapped{margin-top:8px;font-size:13px;font-weight:700;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--m3) 14%,transparent)}
+.swapped button{background:none;border:0;color:var(--m3);font:800 13px var(--body);padding:0 0 0 6px;cursor:pointer;text-decoration:underline}
+.donelist{list-style:none;padding:0;margin:10px 0 0}
+.donelist li{padding:7px 0;border-bottom:1px dashed var(--line);font-weight:700;font-size:14px}
+.donelist li small{display:block;color:var(--muted);font-weight:600}
+.donelist li:last-child{border-bottom:0}
+.sheet{position:fixed;inset:0;z-index:25;background:color-mix(in srgb,#000 45%,transparent);display:flex;align-items:flex-end}
+.sheet[hidden]{display:none}
+.sheet-in{background:var(--surface);width:100%;max-width:560px;margin:0 auto;max-height:86vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px 28px}
+.sheet-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sheet .x{background:var(--bg);border:0;border-radius:99px;width:36px;height:36px;font-size:16px;color:var(--ink);cursor:pointer;flex:none}
+.remember{display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:700;margin:12px 0 4px;padding:10px;border-radius:12px;background:var(--bg)}
+.remember input{width:18px;height:18px;flex:none;margin:1px 0 0}
+.tier{font-weight:800;font-size:14px;margin:16px 0 6px}
+.alt{display:block;width:100%;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:6px;color:var(--ink);font:600 13px var(--body);cursor:pointer}
+.alt b{display:block;font-size:15px;font-weight:800}
+.alt .meta{display:block;color:var(--muted);margin-top:3px}
+.alt.t3{border-left:8px solid var(--done)} .alt.t2{border-left:8px solid var(--m1)} .alt.t1{border-left:8px solid var(--warn)}
+.alt.cur{outline:3px solid var(--m3)}
+.alt[disabled]{opacity:.45;cursor:not-allowed}
+.nogo{margin-top:16px;font-size:13px;color:var(--muted);font-weight:600;padding:10px;border-radius:12px;border:2px dashed var(--line)}
 
-/* воронка */
-.stage{margin-bottom:6px}
-.stage-h{display:flex;align-items:center;gap:10px;margin:18px 4px 10px}
-.stage-h .n{min-width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--s2);font-weight:800;font-size:13px}
-.stage-h h2{font-size:14px;font-weight:700}
-.mini{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px}
-.mini .r1{display:flex;justify-content:space-between;gap:10px}
-.mini h4{font-size:14px;font-weight:700;line-height:1.3}
-.mini .co{font-size:12px;color:var(--mu);margin-top:2px}
-.mini .sc{font-family:Unbounded,Manrope,sans-serif;font-size:13px;font-weight:700;color:var(--mu)}
-.mini .acts{margin-top:10px}
-.mini .btn{height:34px;font-size:12px;border-radius:10px}
-.empty{text-align:center;color:var(--mu);padding:40px 20px;font-size:14px}
-.empty .e{font-size:34px;margin-bottom:10px}
+/* еда вне плана */
+.meal-btns{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}
+.meal-btns .btn{margin:0}
+.btn.other{background:var(--bg);color:var(--ink);border:2px solid var(--line);box-shadow:none;padding-left:14px;padding-right:14px}
+.meal.repl .items,.meal.repl .how,.meal.repl .chips{opacity:.4}
+.repl-box{margin-top:10px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--m1) 16%,transparent);font-size:14px}
+.repl-box b{display:block;margin-bottom:4px}
+.xlist{list-style:none;padding:0;margin:8px 0 0}
+.xlist li,.repl-box .xe{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line);font-weight:700;font-size:14px}
+.xlist li:last-child,.repl-box .xe:last-child{border-bottom:0}
+.xlist small,.repl-box small{display:block;color:var(--muted);font-weight:600}
+.xdel{background:none;border:0;font-size:18px;cursor:pointer;padding:4px}
+.slots{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.slots button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:7px 12px;font:800 13px var(--body);cursor:pointer}
+.slots button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#fs-text{width:100%;font:600 16px var(--body);color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px;resize:vertical;margin-bottom:10px}
+.fres li{display:grid;grid-template-columns:1fr auto;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px;font-weight:700}
+.fres li small{display:block;color:var(--muted);font-weight:600}
+.fres{list-style:none;padding:0;margin:8px 0}
+.ftot{font-weight:800;font-size:16px;margin:8px 0}
+.dot.repl{background:var(--m1)}
 
-/* стата */
-.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-.kpi{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:14px}
-.kpi .v{font-family:Unbounded,Manrope,sans-serif;font-size:26px;font-weight:700;line-height:1.1}
-.kpi .l{font-size:12px;color:var(--mu);margin-top:4px}
-.kpi.acc{background:var(--red);border-color:var(--red)} .kpi.acc .l{color:rgba(255,255,255,.8)}
-.panel{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-top:10px}
-.panel h3{font-size:13px;font-weight:700;margin-bottom:12px;color:var(--mu);letter-spacing:.02em}
-.fun{display:grid;gap:8px}
-.fun-r{display:grid;grid-template-columns:88px 1fr 34px;align-items:center;gap:10px;font-size:13px}
-.bar{height:12px;border-radius:6px;background:var(--s3);overflow:hidden}
-.bar i{display:block;height:100%;border-radius:6px;background:var(--tx)}
-.fun-r:last-child .bar i,.bar.r i{background:var(--red)}
-.fun-r b{text-align:right;font-weight:800}
-.wk{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:6px}
-.wk .c{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
-.wk .st{width:100%;display:flex;flex-direction:column-reverse;border-radius:6px;overflow:hidden;background:var(--s2);min-height:4px}
-.wk .st i{display:block;width:100%}
-.wk .c span{font-size:10px;color:var(--mu2)}
-.legend{display:flex;gap:14px;font-size:12px;color:var(--mu);margin-top:10px}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-
-/* радар */
-.src{display:flex;align-items:center;gap:12px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px}
-.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--mu2)}
-.dot.ok{background:var(--ok);box-shadow:0 0 0 4px var(--okS)} .dot.err{background:var(--red);box-shadow:0 0 0 4px var(--redS)}
-.src .t{flex:1;min-width:0}
-.src .t b{display:block;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.src .t span{font-size:12px;color:var(--mu)}
-.src .t .er{color:var(--red2)}
-.sw{flex:none;width:44px;height:26px;border-radius:99px;background:var(--s3);position:relative;transition:.2s}
-.sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
-.sw.on{background:var(--red)} .sw.on:after{left:21px}
-.add{display:flex;gap:8px;margin-top:8px}
-.add input{flex:1;height:46px;border-radius:14px;background:var(--s1);border:1px solid var(--line);padding:0 14px;outline:none}
-.add input:focus{border-color:var(--red)}
-.scan{width:100%;height:52px;border-radius:16px;background:var(--red);color:#fff;font-weight:800;font-size:15px;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 30px rgba(225,29,46,.25)}
-.hint{font-size:12px;color:var(--mu);margin:8px 4px 0}
-
-/* таббар */
-nav{position:fixed;left:12px;right:12px;bottom:calc(10px + var(--safe));z-index:30;background:rgba(20,20,22,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:22px;display:grid;grid-template-columns:repeat(5,1fr);padding:6px}
-nav button{height:54px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;position:relative;font-weight:700;color:var(--mu)}
-nav button svg{width:22px;height:22px}
-nav button.on{color:var(--tx);background:var(--s2)}
-nav button.on svg{color:var(--red2)}
-nav .badge{position:absolute;margin:-26px 0 0 26px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 5px}
-
-/* шторка */
-.shade{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;opacity:0;pointer-events:none;transition:.25s}
-.shade.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--s1);border-radius:24px 24px 0 0;border-top:1px solid var(--line);max-height:88vh;overflow-y:auto;transform:translateY(105%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility .3s;padding:10px 18px calc(22px + var(--safe))}
-.sheet.on{transform:none;visibility:visible}
-.x{position:absolute;top:12px;right:14px;width:34px;height:34px;border-radius:50%;background:var(--s2);color:var(--mu);font-size:14px}
-.grab{width:40px;height:5px;border-radius:3px;background:var(--s3);margin:0 auto 14px}
-.sheet h2{padding-right:40px;font-size:18px;font-weight:700;line-height:1.25}
-.sheet .co{color:var(--mu);font-size:13px;margin-top:4px}
-.letter{white-space:pre-wrap;background:var(--s2);border-radius:14px;padding:14px;font-size:14px;line-height:1.55;margin-top:14px;border:1px solid var(--line)}
-.note-box{margin-top:12px;font-size:13px;color:var(--warn);background:var(--warnS);border-radius:12px;padding:10px 12px}
-.sheet .acts{flex-wrap:wrap}
-.sheet textarea{width:100%;min-height:70px;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:12px;outline:none;resize:vertical}
-.dsec{margin-top:16px}.dsec h4{font-size:13px;font-weight:800;letter-spacing:.02em;margin-bottom:6px}
-.dsec ul{padding-left:18px;display:grid;gap:4px;font-size:14px;color:#DADAE0}
-.preview{margin-top:10px;font-size:13px;color:#C9C9D0}.preview b{color:var(--tx);font-weight:700}
-.kv{display:grid;gap:8px;margin-top:14px;font-size:14px}
-.kv div{display:flex;gap:8px}
-.loader{display:flex;flex-direction:column;align-items:center;gap:14px;padding:60px 0;color:var(--mu)}
-.spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--s3);border-top-color:var(--red);animation:sp 0.8s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
-.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe));transform:translate(-50%,20px);background:var(--tx);color:#0A0A0B;font-weight:700;font-size:13px;padding:10px 16px;border-radius:99px;z-index:60;opacity:0;transition:.25s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
-.toast.on{opacity:1;transform:translate(-50%,0)}
-.hidden{display:none!important}
+/* weight */
+.big-w{display:flex;align-items:baseline;gap:10px}
+.big-w b{font-family:var(--display);font-size:44px;font-weight:800;line-height:1}
+.verdict{margin-top:10px;font-weight:700;padding:10px 12px;border-radius:14px;background:var(--bg)}
+.wform{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.wform label{font-size:12px;font-weight:700;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.wform input{font:800 20px var(--body);color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:12px;width:100%}
+.chart{width:100%;height:auto;margin-top:12px}
+.wlist{list-style:none;padding:0;margin:10px 0 0}
+.wlist li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line);font-weight:600}
+.wlist li:last-child{border-bottom:0}
+footer{color:var(--muted);font-size:12px;text-align:center}
+canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:30}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="#fff"/></svg></div>
-    <div><h1 class="h">HUNTER</h1><div class="sub" id="sub">загружаю…</div></div>
-    <span class="demo hidden" id="demoTag">ДЕМО</span>
-  </div>
-</header>
-<div id="chips" class="chips"></div>
-<div id="sortbar" class="sortbar"></div>
-<main id="view"><div class="loader"><div class="spin"></div>Выхожу на охоту…</div></main>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<main class="wrap">
 
-<nav id="nav">
-  <button data-t="feed" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>Лента<span class="badge hidden" id="bFeed"></span></button>
-  <button data-t="intern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/><path d="M22 9v6"/></svg>Стажки<span class="badge hidden" id="bIntern"></span></button>
-  <button data-t="pipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Воронка<span class="badge hidden" id="bPipe"></span></button>
-  <button data-t="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Стата</button>
-  <button data-t="radar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 12l6-6"/><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>Радар</button>
+<!-- ============ ЕДА ============ -->
+<section class="tab on" id="tab-food" aria-label="Еда">
+  <div class="head">
+    <div><h1>Еда на сегодня</h1><div class="sub" id="today"></div></div>
+    <div class="sync" id="sync"><i></i><span>офлайн</span></div>
+  </div>
+  <div class="switch" role="group" aria-label="Тип дня">
+    <button id="sw-rice" aria-pressed="true"><span class="big">🍚</span>Рисовый день</button>
+    <button id="sw-buck" aria-pressed="false"><span class="big">🌰</span>Гречневый день</button>
+  </div>
+  <div class="hint" id="hint"></div>
+  <div class="card">
+    <div class="score">
+      <div><div class="pct num" id="pct">0%</div><div class="sub">дневной нормы съедено</div></div>
+      <div class="dots" id="dots"></div>
+    </div>
+    <div class="bars" id="bars"></div>
+  </div>
+  <div id="meals" style="display:flex;flex-direction:column;gap:14px"></div>
+  <div class="card" id="extra-card">
+    <h2>🍔 Ел не по плану?</h2>
+    <div class="sub">Ресторан, перекус, шоколадка, половина обеда — пиши как есть, посчитаю КБЖУ и занесу в таблицу.</div>
+    <ul class="xlist" id="x-list"></ul>
+    <button class="btn" style="--c:var(--m1)" id="x-add">＋ Записать, что съел</button>
+  </div>
+  <div class="card"><h2>Таблетки и добавки</h2><div class="list" id="supps"></div></div>
+  <div class="card">
+    <h2>Вода: <span class="num" id="water-n">0</span> из 8 стаканов</h2>
+    <div class="sub">Стакан ≈ 250 мл, всего 2 литра. Тапай по стаканам.</div>
+    <div class="water" id="water"></div>
+  </div>
+  <div class="card">
+    <h2>Список покупок</h2>
+    <div class="sub">Сколько каких дней планируешь — список пересчитается.</div>
+    <div class="steppers">
+      <div class="stepper"><div class="lbl">🍚 Рисовых дней</div><div class="row"><button data-t="rice" data-d="-1" aria-label="Меньше рисовых дней">−</button><output id="n-rice" class="num">4</output><button data-t="rice" data-d="1" aria-label="Больше рисовых дней">+</button></div></div>
+      <div class="stepper"><div class="lbl">🌰 Гречневых дней</div><div class="row"><button data-t="buck" data-d="-1" aria-label="Меньше гречневых дней">−</button><output id="n-buck" class="num">3</output><button data-t="buck" data-d="1" aria-label="Больше гречневых дней">+</button></div></div>
+    </div>
+    <ul class="shop" id="shop"></ul>
+    <button class="btn dark" id="copy">📋 Скопировать список</button>
+  </div>
+  <button class="btn ghost" id="reset">Сбросить отметки за сегодня</button>
+  <footer>Норма: 150 г белка · 50 г жиров · 245 г углеводов · ~2050 ккал. Вес продуктов сырой. Соль — йодированная. Во вторник (футбол) +1 банан перед игрой.</footer>
+</section>
+
+<!-- ============ ЗАЛ ============ -->
+<section class="tab" id="tab-gym" aria-label="Зал">
+  <div class="card" id="gym-done-card" hidden style="border-left:10px solid var(--done)">
+    <div class="sub">Сегодня</div>
+    <h1 id="gd-title" style="margin-top:4px"></h1>
+    <ul class="donelist" id="gd-list"></ul>
+    <div class="tipbox" id="gd-analysis" hidden></div>
+    <button class="btn" style="--c:var(--done)" id="gd-edit">✏️ Исправить записи</button>
+    <button class="btn ghost" id="gd-next">Показать следующую тренировку</button>
+  </div>
+  <div id="gym-main">
+    <div class="card" style="border-left:10px solid var(--m3)">
+      <div class="sub" id="gym-label"></div>
+      <h1 id="gym-title" style="margin-top:4px"></h1>
+      <div class="wk" id="gym-chips"></div>
+      <button class="btn" style="--c:var(--m3)" id="gym-tipbtn">🤖 Совет на сегодня</button>
+      <div class="tipbox" id="gym-tip" hidden></div>
+      <div class="bars" style="margin-top:14px"><div><div class="bar-top"><span>Упражнения</span><span class="num"><b id="gym-done">0</b> / <span id="gym-total">0</span></span></div><div class="track"><div class="fill" id="gym-fill" style="background:var(--m3)"></div></div></div></div>
+    </div>
+    <div class="card" id="gym-howto">
+      <h2>Перед началом</h2>
+      <div class="sub">5 минут кардио и вращения плечами. «Разм. 2 подх.» — перед первым упражнением: ~50% рабочего веса × 10, потом ~75% × 5. <b>ЗДО</b> — сколько повторов оставить в запасе до отказа: ЗДО 1 = мог бы ещё один. Закрыл верх диапазона во всех подходах — в следующий раз +1–2,5 кг.<br><br>🔁 Тренажёр занят — жми «Заменить». Сбросил вес на последнем подходе — впиши его в этот подход, остальные не трогай.</div>
+    </div>
+    <div id="exercises" style="display:flex;flex-direction:column;gap:14px"></div>
+    <button class="btn dark" id="gym-finish">✅ Тренировка завершена</button>
+    <button class="btn ghost" id="gym-cancel-edit" hidden>Отменить правку</button>
+    <button class="btn ghost" id="gym-skip">Пропустить эту тренировку в цикле</button>
+  </div>
+  <div class="card">
+    <h2>📈 Прогресс по упражнениям</h2>
+    <div class="sub">Рабочий вес от тренировки к тренировке.</div>
+    <ul class="prog" id="gym-prog"></ul>
+  </div>
+  <div class="card">
+    <h2>Последние тренировки</h2>
+    <ul class="wlist" id="gym-hist"></ul>
+  </div>
+</section>
+
+<!-- ============ ВЕС ============ -->
+<section class="tab" id="tab-weight" aria-label="Вес">
+  <div class="card">
+    <div class="sub">Последнее взвешивание</div>
+    <div class="big-w"><b class="num" id="w-now">—</b><span class="sub" id="w-waist"></span></div>
+    <div class="verdict" id="w-verdict">Взвешивайся раз в неделю, утром натощак. Тренд посчитаю, когда будет две недели данных.</div>
+  </div>
+  <div class="card">
+    <h2>Записать</h2>
+    <form class="wform" id="wform">
+      <label for="w-in">Вес, кг<input id="w-in" inputmode="decimal" placeholder="64,8" autocomplete="off"></label>
+      <label for="waist-in">Талия, см<input id="waist-in" inputmode="decimal" placeholder="78" autocomplete="off"></label>
+      <button class="btn dark" style="grid-column:1/-1;margin-top:4px" type="submit">💾 Сохранить</button>
+    </form>
+    <div class="sub">Талию меряй по пупку, на выдохе, не втягивая живот.</div>
+  </div>
+  <div class="card">
+    <h2>График</h2>
+    <svg class="chart" id="chart" viewBox="0 0 340 170" role="img" aria-label="График веса"></svg>
+    <ul class="wlist" id="w-list"></ul>
+  </div>
+</section>
+</main>
+
+<div class="timer" id="timer" role="dialog" aria-modal="true" aria-label="Таймер отдыха">
+  <div class="sub" id="timer-ex"></div>
+  <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" stroke-width="9"/><circle id="ring" cx="50" cy="50" r="44" fill="none" stroke="var(--m3)" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><div class="t num" id="timer-t">0:00</div></div>
+  <div class="row">
+    <button class="btn dark" id="t-minus">−15 с</button>
+    <button class="btn dark" id="t-plus">+15 с</button>
+  </div>
+  <button class="btn" style="--c:var(--m3);max-width:280px" id="t-stop">Стоп, иду на подход</button>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title" hidden>
+  <div class="sheet-in">
+    <div class="sheet-top"><h2 id="sh-title">Чем заменить</h2><button class="x" id="sh-close" aria-label="Закрыть">✕</button></div>
+    <div class="sub" id="sh-sub"></div>
+    <label class="remember"><input type="checkbox" id="sh-remember"> 📌 Запомнить навсегда — такого тренажёра в моём зале нет</label>
+    <div id="sh-list"></div>
+  </div>
+</div>
+
+<div class="sheet" id="fsheet" role="dialog" aria-modal="true" aria-labelledby="fs-title" hidden>
+  <div class="sheet-in">
+    <div class="sheet-top"><h2 id="fs-title">Что съел?</h2><button class="x" id="fs-close" aria-label="Закрыть">✕</button></div>
+    <div id="fs-form">
+      <div class="sub">Пиши как есть, с примерными порциями. Чем подробнее, тем точнее.</div>
+      <div class="slots" id="fs-slots" role="group" aria-label="Какой приём"></div>
+      <textarea id="fs-text" rows="4" maxlength="800" placeholder="Например: на обед в Lido — свиная отбивная, картошка пюре, салат из капусты, морс 0,4"></textarea>
+      <button class="btn dark" id="fs-go">🧮 Посчитать и записать</button>
+      <div class="sub" id="fs-err" hidden></div>
+    </div>
+    <div id="fs-res" hidden></div>
+  </div>
+</div>
+
+<nav role="tablist" aria-label="Разделы">
+  <button role="tab" aria-selected="true" data-tab="food"><span class="big">🍽</span>Еда</button>
+  <button role="tab" aria-selected="false" data-tab="gym"><span class="big">🏋️</span>Зал</button>
+  <button role="tab" aria-selected="false" data-tab="weight"><span class="big">⚖️</span>Вес</button>
 </nav>
 
-<div class="shade" id="shade"></div>
-<div class="sheet" id="sheet"><div class="grab"></div><button class="x" id="closeX" aria-label="Закрыть">✕</button><div id="sheetBody"></div></div>
-<div class="toast" id="toast"></div>
-
 <script>
-const tg = window.Telegram && window.Telegram.WebApp;
-const qs = new URLSearchParams(location.search);
-const API = qs.get('api') || '';
-const DEMO = qs.has('demo') || !(tg && tg.initData);
-let S = null, tab = 'feed', filter = 'all';
+const PLAN = {"target": {"p": 150, "f": 50, "c": 245, "k": 2050}, "food": {"oats": {"n": "Овсянка цельнозерновая", "e": "🥣", "p": 14.1, "f": 7, "c": 54.1, "k": 363}, "egg": {"n": "Яйца", "e": "🥚", "p": 12.7, "f": 11.5, "c": 0.7, "k": 157}, "oil": {"n": "Масло для жарки", "e": "🫒", "p": 0, "f": 99.9, "c": 0, "k": 899}, "cuc": {"n": "Огурец", "e": "🥒", "p": 0.8, "f": 0.1, "c": 2.5, "k": 14}, "berr": {"n": "Ягоды замороженные", "e": "🫐", "p": 1, "f": 0.3, "c": 9, "k": 45}, "rice": {"n": "Рис Valdo", "e": "🍚", "p": 7, "f": 0.6, "c": 78, "k": 349}, "buck": {"n": "Гречка", "e": "🌰", "p": 12.6, "f": 3.3, "c": 57.1, "k": 308}, "chick": {"n": "Куриное филе", "e": "🍗", "p": 23.6, "f": 1.9, "c": 0.4, "k": 113}, "tom": {"n": "Помидоры", "e": "🍅", "p": 1.1, "f": 0.2, "c": 3.8, "k": 24}, "papr": {"n": "Паприка красная", "e": "🫑", "p": 1, "f": 0.3, "c": 6, "k": 31}, "lett": {"n": "Салат листовой", "e": "🥬", "p": 1.4, "f": 0.2, "c": 2.9, "k": 15}, "banana": {"n": "Банан", "e": "🍌", "p": 1.5, "f": 0.5, "c": 21, "k": 96}, "prot": {"n": "Протеин шоколадный", "e": "🥤", "p": 80, "f": 2, "c": 8, "k": 367}, "gy": {"n": "Греческий йогурт 2%", "e": "🥛", "p": 9, "f": 2, "c": 3.5, "k": 68}, "tvor": {"n": "Творог 0,5%", "e": "🍶", "p": 20, "f": 0.5, "c": 2.8, "k": 96}, "broc": {"n": "Брокколи (заморож.)", "e": "🥦", "p": 2.8, "f": 0.4, "c": 6.6, "k": 34}}, "days": {"rice": {"name": "Рисовый день", "e": "🍚", "meals": [{"id": "b", "t": "Завтрак", "w": "на работе, ~8:00", "col": "--m1", "how": "Банку собери вечером: хлопья + йогурт + творог + протеин + ягоды, перемешай и в холодильник. К утру готово, греть не надо. Банан бери целым и нарежь утром — в банке с вечера он почернеет.", "supp": "om1,pr", "pill": "💊 1 капсула омеги", "items": [["oats", 80, "🫙 Банка: ленивая овсянка"], ["gy", 100, "🫙 Банка: ленивая овсянка"], ["tvor", 50, "🫙 Банка: ленивая овсянка"], ["prot", 15, "🫙 Банка: ленивая овсянка"], ["berr", 80, "🫙 Банка: ленивая овсянка"], ["banana", 110, "🍌 С собой целым"]]}, {"id": "l", "t": "Обед", "w": "на работе, ~12:30", "col": "--m4", "how": "Курицу, гарнир и брокколи готовь вечером (замороженную брокколи — 5–7 мин в кипятке). Салат — отдельным контейнером, чтобы не размок. Ешь за ~3 часа до зала.", "supp": "om2", "pill": "💊 1 капсула омеги", "items": [["rice", 125, "🍱 Контейнер: гарнир + курица + брокколи"], ["chick", 90, "🍱 Контейнер: гарнир + курица + брокколи"], ["oil", 10, "🍱 Контейнер: гарнир + курица + брокколи"], ["broc", 150, "🍱 Контейнер: гарнир + курица + брокколи"], ["tom", 150, "🥗 Контейнер: салат"], ["cuc", 100, "🥗 Контейнер: салат"], ["papr", 100, "🥗 Контейнер: салат"]]}, {"id": "d", "t": "Ужин", "w": "дома после зала, ~18:00", "col": "--m5", "how": "Сразу после зала. Курица + яйца (жарь, вари или делай омлет), брокколи разогрей. Десерт: творог + йогурт + протеин, сверху ягоды и банан. В дни зала банан из десерта можно съесть в 15:00 перед тренировкой.", "supp": "ca,cr", "pill": "💊 1 таблетка кальция + 🥄 5 г креатина", "items": [["chick", 60, "🍽 Тарелка"], ["egg", 100, "🍽 Тарелка"], ["oil", 10, "🍽 Тарелка"], ["broc", 150, "🍽 Тарелка"], ["lett", 50, "🥗 Салат"], ["cuc", 100, "🥗 Салат"], ["tom", 100, "🥗 Салат"], ["tvor", 50, "🍨 Десерт"], ["gy", 80, "🍨 Десерт"], ["berr", 80, "🍨 Десерт"], ["prot", 15, "🍨 Десерт"], ["banana", 110, "🍨 Десерт"]]}]}, "buck": {"name": "Гречневый день", "e": "🌰", "meals": [{"id": "b", "t": "Завтрак", "w": "на работе, ~8:00", "col": "--m1", "how": "Банку собери вечером: хлопья + йогурт + творог + протеин + ягоды, перемешай и в холодильник. К утру готово, греть не надо. Банан бери целым и нарежь утром — в банке с вечера он почернеет.", "supp": "om1,pr", "pill": "💊 1 капсула омеги", "items": [["oats", 60, "🫙 Банка: ленивая овсянка"], ["gy", 100, "🫙 Банка: ленивая овсянка"], ["tvor", 50, "🫙 Банка: ленивая овсянка"], ["prot", 15, "🫙 Банка: ленивая овсянка"], ["berr", 80, "🫙 Банка: ленивая овсянка"], ["banana", 110, "🍌 С собой целым"]]}, {"id": "l", "t": "Обед", "w": "на работе, ~12:30", "col": "--m4", "how": "Курицу, гарнир и брокколи готовь вечером (замороженную брокколи — 5–7 мин в кипятке). Салат — отдельным контейнером, чтобы не размок. Ешь за ~3 часа до зала.", "supp": "om2", "pill": "💊 1 капсула омеги", "items": [["buck", 100, "🍱 Контейнер: гарнир + курица + брокколи"], ["chick", 90, "🍱 Контейнер: гарнир + курица + брокколи"], ["oil", 10, "🍱 Контейнер: гарнир + курица + брокколи"], ["broc", 150, "🍱 Контейнер: гарнир + курица + брокколи"], ["tom", 150, "🥗 Контейнер: салат"], ["cuc", 100, "🥗 Контейнер: салат"], ["papr", 100, "🥗 Контейнер: салат"]]}, {"id": "d", "t": "Ужин", "w": "дома после зала, ~18:00", "col": "--m5", "how": "Сразу после зала. Гречку свари вместе с обеденной — сразу 2 пакетика. Курица + яйца, брокколи разогрей. Десерт: творог + йогурт + протеин, сверху ягоды.", "supp": "ca,cr", "pill": "💊 1 таблетка кальция + 🥄 5 г креатина", "items": [["buck", 100, "🍽 Тарелка"], ["chick", 50, "🍽 Тарелка"], ["egg", 100, "🍽 Тарелка"], ["oil", 7, "🍽 Тарелка"], ["broc", 150, "🍽 Тарелка"], ["lett", 50, "🥗 Салат"], ["cuc", 100, "🥗 Салат"], ["tom", 100, "🥗 Салат"], ["tvor", 50, "🍨 Десерт"], ["gy", 80, "🍨 Десерт"], ["berr", 50, "🍨 Десерт"], ["prot", 15, "🍨 Десерт"]]}]}}, "supps": [{"id": "om1", "t": "Омега PARENE, 1 капсула", "s": "с завтраком"}, {"id": "om2", "t": "Омега PARENE, 1 капсула", "s": "с обедом"}, {"id": "ca", "t": "Кальций + D3, 1 таблетка", "s": "с ужином"}, {"id": "pr", "t": "Протеин, 1 мерная ложка", "s": "½ в овсянке + ½ в десерте"}, {"id": "cr", "t": "Креатин, 5 г", "s": "с ужином: в десерт или стакан воды"}]};
+const PROGRAM = [{"title": "Грудь + бицепс", "light": false, "week": 1, "label": "Неделя 1 · вариант A", "tip": "Втягивайся: ЗДО 2, веса записывай", "ex": [{"n": "Жим гантелей на наклонной скамье 30°", "s": "Разм. 2 подх. Раб. 3×6–10", "z": 2, "c": "Лопатки сведены и прижаты к скамье. Опускай до растяжения груди, локти под 45–60° к корпусу, не разводи в стороны.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=xwtaHancCQc"}, {"n": "Жим штанги лёжа в тренажёре Смита", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 2, "c": "Гриф опускай на низ груди, локти под 45–60°. Без отбива от груди и без моста.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=R0RyxO58XuM"}, {"n": "Жим в рычажном тренажёре", "s": "2×10–12", "z": 1, "c": "Подстрой сиденье, чтобы ручки были на уровне середины груди. Давишь грудью, плечи не поднимаешь.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=ibeKYPkHsK8"}, {"n": "Сведение рук в тренажёре (бабочка)", "s": "3×12–15", "z": 1, "c": "Локти чуть согнуты и на уровне плеч. В конце сожми грудь на секунду, назад — до растяжения.", "r": "1,30 мин", "v": "https://www.youtube.com/watch?v=A9dZr9RxwwY"}, {"n": "Сгибание рук со штангой", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 1, "c": "Локти прижаты к бокам и не уезжают вперёд. Без раскачки корпусом. Вниз — медленно, до прямых рук.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=eaHz087oPYk"}, {"n": "Сгибание рук в блоке", "s": "2×12–15", "z": 1, "c": "Постоянное натяжение. Вверху пауза и сжатие, вниз медленно.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=dhJ2keTZGI4"}, {"n": "Сгибание рук хватом «молот»", "s": "2×10–12", "z": 1, "c": "Ладони смотрят друг на друга. Качает брахиалис — он делает руку визуально толще.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=WsWd1sK6nzY"}, {"n": "Подъём ног в висе на локтях", "s": "3×12–15", "z": 1, "c": "Поднимай колени к груди, подкручивая таз. Вниз медленно, без раскачки.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=2dAvqufnNXU"}]}, {"title": "Спина + трицепс", "light": false, "week": 1, "label": "Неделя 1 · вариант A", "tip": "Втягивайся: ЗДО 2, веса записывай", "ex": [{"n": "Вертикальная тяга широким хватом к груди", "s": "Разм. 2 подх. Раб. 3×8–10", "z": 2, "c": "Тяни локтями вниз к бокам, грудь навстречу грифу. Вверху — полное растяжение спины.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=98DtjucqpT4"}, {"n": "Тяга Т-грифа с опорой узким хватом", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 2, "c": "Грудь прижата к опоре всё время. Тяни локтями назад, вверху сведи лопатки на секунду.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=xgKjVpE9Tnc"}, {"n": "Горизонтальная тяга блока широким хватом", "s": "3×10–12", "z": 1, "c": "Локти в стороны — работает верх спины и задняя дельта. Корпус не раскачивай.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=1NNNrPc4GlM"}, {"n": "Пуловер на блоке с верёвкой стоя", "s": "2×12–15", "z": 1, "c": "Руки почти прямые, тянешь широчайшими дугой к бёдрам. Вверху — растяжение.", "r": "1,30 мин", "v": "https://www.youtube.com/watch?v=AJc-oynbspA"}, {"n": "Французский жим с гантелями лёжа", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 1, "c": "Локти смотрят в потолок и не гуляют. Опускай гантели за голову до растяжения трицепса.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=UhjZOt3w7Uo"}, {"n": "Разгибание одной руки из-за головы с гантелью сидя", "s": "2×10–12", "z": 1, "c": "Свободной рукой придерживай локоть рабочей. Глубоко вниз, вверх без щелчка.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=G7TbiM0arjQ"}, {"n": "Разгибание рук в блоке с верёвкой", "s": "2×12–15", "z": 1, "c": "Локти прижаты к бокам. Внизу разводи концы каната и дожимай.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=7_CV_X-3XRE"}, {"n": "Скручивание лёжа на наклонной скамье", "s": "3×12–15", "z": 1, "c": "Скручивайся, а не садись: поясница прижата, подбородок к груди. Выдох на подъёме.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=4DbFWZs118A"}]}, {"title": "Плечи + руки", "light": false, "week": 1, "label": "Неделя 1 · вариант A", "tip": "Втягивайся: ЗДО 2, веса записывай", "ex": [{"n": "Жим гантелей сидя", "s": "Разм. 2 подх. Раб. 3×8–10", "z": 2, "c": "Спинка почти вертикальная. Гантели опускай до уровня ушей, локти чуть вперёд от корпуса.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=uaClhQqTGh4"}, {"n": "Махи гантелями в стороны сидя", "s": "4×12–15", "z": 1, "c": "Сидя без раскачки. Поднимай до уровня плеч локтями, мизинец чуть выше большого пальца.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=jlz9upE5_hE"}, {"n": "Разведение рук в тренажёре (обратная бабочка)", "s": "3×12–15", "z": 1, "c": "Грудью к спинке, руки почти прямые. Разводи назад задней дельтой, лопатки не своди.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=riZefHfau5k"}, {"n": "Махи гантелями в стороны стоя", "s": "3×15–20", "z": 1, "c": "Лёгкий наклон вперёд. Вес такой, чтобы без читинга. Последний подход — дропсет: −30% и ещё до отказа.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=jlz9upE5_hE"}, {"n": "Сгибание рук в блоке с верёвкой (молот)", "s": "2×12–15", "z": 1, "c": "Локти прижаты, вверху разводи концы каната в стороны.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=OeykixsqpHA"}, {"n": "Разгибание рук в блоке (прямая ручка)", "s": "2×12–15", "z": 1, "c": "Локти прижаты, работают только предплечья. Без помощи корпусом.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=Kn4h8gY7raQ"}, {"n": "Подъём ног в висе на локтях", "s": "3×12–15", "z": 1, "c": "Поднимай колени к груди, подкручивая таз. Вниз медленно, без раскачки.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=2dAvqufnNXU"}]}, {"title": "Грудь + бицепс", "light": false, "week": 2, "label": "Неделя 2 · вариант B", "tip": "ЗДО 2, если вчистую — +1–2,5 кг", "ex": [{"n": "Жим в тренажёре от груди вверх", "s": "Разм. 2 подх. Раб. 3×6–10", "z": 2, "c": "Спина прижата, лопатки сведены. Внизу — растяжение груди, вверху не выпрямляй руки до щелчка.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=ibeKYPkHsK8"}, {"n": "Жим гантелей на горизонтальной скамье", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 2, "c": "Опускай гантели глубоко, до растяжения груди. Вверху не стукай гантели друг о друга.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=odsAnZIk58k"}, {"n": "Жим в тренажёре от груди вперёд", "s": "2×10–12", "z": 1, "c": "Ручки на уровне середины груди. Медленно назад, мощно вперёд.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=ibeKYPkHsK8"}, {"n": "Разведение гантелей на наклонной скамье 30°", "s": "3×10–12", "z": 1, "c": "Вес умеренный. Опускай широко до сильного растяжения груди, локти слегка согнуты и не меняют угол.", "r": "1,30 мин", "v": "https://www.youtube.com/watch?v=QaJcczm4uZU"}, {"n": "Сгибание рук с гантелями сидя с разворотом", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 1, "c": "Сидя спина прижата — так не читингуешь. Разворачивай кисть мизинцем вверх на подъёме.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=3qpebLCt_2c"}, {"n": "Сгибание рук с разворотом стоя", "s": "2×10–12", "z": 1, "c": "Поочерёдно или вместе. Полная амплитуда, без раскачки.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=3qpebLCt_2c"}, {"n": "Сгибание рук в блоке с верёвкой (молот)", "s": "2×12–15", "z": 1, "c": "Локти прижаты, вверху разводи концы каната в стороны.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=OeykixsqpHA"}, {"n": "Скручивание лёжа на наклонной скамье", "s": "3×12–15", "z": 1, "c": "Скручивайся, а не садись: поясница прижата, подбородок к груди. Выдох на подъёме.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=4DbFWZs118A"}]}, {"title": "Спина + трицепс", "light": false, "week": 2, "label": "Неделя 2 · вариант B", "tip": "ЗДО 2, если вчистую — +1–2,5 кг", "ex": [{"n": "Вертикальная тяга параллельным узким хватом", "s": "Разм. 2 подх. Раб. 3×8–10", "z": 2, "c": "Грудь вверх, локти вниз вдоль корпуса. Вверху дай широчайшим растянуться.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=XTFvTcB4jvo"}, {"n": "Тяга гантелей двумя руками на наклонной скамье", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 2, "c": "Лёжа грудью на скамье ~30°. Тяни локтями к поясу, без рывка.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=fgyKfNzjqxg"}, {"n": "Горизонтальная тяга блока узким хватом", "s": "3×10–12", "z": 1, "c": "Тяни к низу живота, сводя лопатки. Вперёд — до растяжения, но спина ровная.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=eLq8RGaHtJE"}, {"n": "Пуловер на блоке с прямой ручкой стоя", "s": "2×12–15", "z": 1, "c": "Руки почти прямые, без помощи трицепса. Чувствуешь широчайшие.", "r": "1,30 мин", "v": "https://www.youtube.com/watch?v=AJc-oynbspA"}, {"n": "Разгибание рук из-за головы с гантелью сидя", "s": "Разм. 1 подх. Раб. 3×8–12", "z": 1, "c": "Локти близко к голове. Внизу — глубокое растяжение трицепса, это главная фишка упражнения.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=7QVHcc_aP5Y"}, {"n": "Разгибание рук в блоке (прямая ручка)", "s": "2×10–12", "z": 1, "c": "Локти прижаты, работают только предплечья. Без помощи корпусом.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=Kn4h8gY7raQ"}, {"n": "Разгибание рук в блоке с верёвкой", "s": "2×12–15", "z": 1, "c": "Локти прижаты к бокам. Внизу разводи концы каната и дожимай.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=7_CV_X-3XRE"}, {"n": "Подъём ног в висе на локтях", "s": "3×12–15", "z": 1, "c": "Поднимай колени к груди, подкручивая таз. Вниз медленно, без раскачки.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=2dAvqufnNXU"}]}, {"title": "Плечи + руки", "light": false, "week": 2, "label": "Неделя 2 · вариант B", "tip": "ЗДО 2, если вчистую — +1–2,5 кг", "ex": [{"n": "Жим гантелей сидя", "s": "Разм. 2 подх. Раб. 3×8–10", "z": 2, "c": "Спинка почти вертикальная. Гантели опускай до уровня ушей, локти чуть вперёд от корпуса.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=uaClhQqTGh4"}, {"n": "Махи гантелями в стороны стоя", "s": "4×12–15", "z": 1, "c": "Лёгкий наклон вперёд. Вес такой, чтобы без читинга. Последний подход — дропсет: −30% и ещё до отказа.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=jlz9upE5_hE"}, {"n": "Разведение рук в тренажёре (обратная бабочка)", "s": "3×12–15", "z": 1, "c": "Грудью к спинке, руки почти прямые. Разводи назад задней дельтой, лопатки не своди.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=riZefHfau5k"}, {"n": "Махи гантелями в стороны сидя", "s": "3×15–20", "z": 1, "c": "Сидя без раскачки. Поднимай до уровня плеч локтями, мизинец чуть выше большого пальца.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=jlz9upE5_hE"}, {"n": "Сгибание рук в блоке", "s": "2×12–15", "z": 1, "c": "Постоянное натяжение. Вверху пауза и сжатие, вниз медленно.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=dhJ2keTZGI4"}, {"n": "Разгибание рук в блоке с верёвкой", "s": "2×12–15", "z": 1, "c": "Локти прижаты к бокам. Внизу разводи концы каната и дожимай.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=7_CV_X-3XRE"}, {"n": "Скручивание лёжа на наклонной скамье", "s": "3×12–15", "z": 1, "c": "Скручивайся, а не садись: поясница прижата, подбородок к груди. Выдох на подъёме.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=4DbFWZs118A"}]}, {"title": "Грудь + бицепс", "light": false, "week": 3, "label": "Неделя 3 · вариант A", "tip": "ЗДО 1: подходы тяжелее", "ex": [{"n": "Жим гантелей на наклонной скамье 30°", "s": "Разм. 2 подх. Раб. 3×6–10", "z": 1, "c": "Лопатки сведены и прижаты к скамье. Опускай до растяжения груди, локти под 45–60° к корпусу, не разводи в стороны.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=xwtaHancCQc"}, {"n": "Жим штанги лёжа в тренажёре Смита", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 1, "c": "Гриф опускай на низ груди, локти под 45–60°. Без отбива от груди и без моста.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=R0RyxO58XuM"}, {"n": "Жим в рычажном тренажёре", "s": "2×10–12", "z": 1, "c": "Подстрой сиденье, чтобы ручки были на уровне середины груди. Давишь грудью, плечи не поднимаешь.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=ibeKYPkHsK8"}, {"n": "Сведение рук в тренажёре (бабочка)", "s": "3×12–15", "z": 1, "c": "Локти чуть согнуты и на уровне плеч. В конце сожми грудь на секунду, назад — до растяжения.", "r": "1,30 мин", "v": "https://www.youtube.com/watch?v=A9dZr9RxwwY"}, {"n": "Сгибание рук со штангой", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 1, "c": "Локти прижаты к бокам и не уезжают вперёд. Без раскачки корпусом. Вниз — медленно, до прямых рук.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=eaHz087oPYk"}, {"n": "Сгибание рук в блоке", "s": "2×12–15", "z": 1, "c": "Постоянное натяжение. Вверху пауза и сжатие, вниз медленно.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=dhJ2keTZGI4"}, {"n": "Сгибание рук хватом «молот»", "s": "2×10–12", "z": 1, "c": "Ладони смотрят друг на друга. Качает брахиалис — он делает руку визуально толще.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=WsWd1sK6nzY"}, {"n": "Подъём ног в висе на локтях", "s": "3×12–15", "z": 1, "c": "Поднимай колени к груди, подкручивая таз. Вниз медленно, без раскачки.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=2dAvqufnNXU"}]}, {"title": "Спина + трицепс", "light": false, "week": 3, "label": "Неделя 3 · вариант A", "tip": "ЗДО 1: подходы тяжелее", "ex": [{"n": "Вертикальная тяга широким хватом к груди", "s": "Разм. 2 подх. Раб. 3×8–10", "z": 1, "c": "Тяни локтями вниз к бокам, грудь навстречу грифу. Вверху — полное растяжение спины.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=98DtjucqpT4"}, {"n": "Тяга Т-грифа с опорой узким хватом", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 1, "c": "Грудь прижата к опоре всё время. Тяни локтями назад, вверху сведи лопатки на секунду.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=xgKjVpE9Tnc"}, {"n": "Горизонтальная тяга блока широким хватом", "s": "3×10–12", "z": 1, "c": "Локти в стороны — работает верх спины и задняя дельта. Корпус не раскачивай.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=1NNNrPc4GlM"}, {"n": "Пуловер на блоке с верёвкой стоя", "s": "2×12–15", "z": 1, "c": "Руки почти прямые, тянешь широчайшими дугой к бёдрам. Вверху — растяжение.", "r": "1,30 мин", "v": "https://www.youtube.com/watch?v=AJc-oynbspA"}, {"n": "Французский жим с гантелями лёжа", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 1, "c": "Локти смотрят в потолок и не гуляют. Опускай гантели за голову до растяжения трицепса.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=UhjZOt3w7Uo"}, {"n": "Разгибание одной руки из-за головы с гантелью сидя", "s": "2×10–12", "z": 1, "c": "Свободной рукой придерживай локоть рабочей. Глубоко вниз, вверх без щелчка.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=G7TbiM0arjQ"}, {"n": "Разгибание рук в блоке с верёвкой", "s": "2×12–15", "z": 1, "c": "Локти прижаты к бокам. Внизу разводи концы каната и дожимай.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=7_CV_X-3XRE"}, {"n": "Скручивание лёжа на наклонной скамье", "s": "3×12–15", "z": 1, "c": "Скручивайся, а не садись: поясница прижата, подбородок к груди. Выдох на подъёме.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=4DbFWZs118A"}]}, {"title": "Плечи + руки", "light": false, "week": 3, "label": "Неделя 3 · вариант A", "tip": "ЗДО 1: подходы тяжелее", "ex": [{"n": "Жим гантелей сидя", "s": "Разм. 2 подх. Раб. 3×8–10", "z": 1, "c": "Спинка почти вертикальная. Гантели опускай до уровня ушей, локти чуть вперёд от корпуса.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=uaClhQqTGh4"}, {"n": "Махи гантелями в стороны сидя", "s": "4×12–15", "z": 1, "c": "Сидя без раскачки. Поднимай до уровня плеч локтями, мизинец чуть выше большого пальца.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=jlz9upE5_hE"}, {"n": "Разведение рук в тренажёре (обратная бабочка)", "s": "3×12–15", "z": 1, "c": "Грудью к спинке, руки почти прямые. Разводи назад задней дельтой, лопатки не своди.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=riZefHfau5k"}, {"n": "Махи гантелями в стороны стоя", "s": "3×15–20", "z": 1, "c": "Лёгкий наклон вперёд. Вес такой, чтобы без читинга. Последний подход — дропсет: −30% и ещё до отказа.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=jlz9upE5_hE"}, {"n": "Сгибание рук в блоке с верёвкой (молот)", "s": "2×12–15", "z": 1, "c": "Локти прижаты, вверху разводи концы каната в стороны.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=OeykixsqpHA"}, {"n": "Разгибание рук в блоке (прямая ручка)", "s": "2×12–15", "z": 1, "c": "Локти прижаты, работают только предплечья. Без помощи корпусом.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=Kn4h8gY7raQ"}, {"n": "Подъём ног в висе на локтях", "s": "3×12–15", "z": 1, "c": "Поднимай колени к груди, подкручивая таз. Вниз медленно, без раскачки.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=2dAvqufnNXU"}]}, {"title": "Грудь + бицепс", "light": false, "week": 4, "label": "Неделя 4 · вариант B", "tip": "ЗДО 1, изоляция до отказа", "ex": [{"n": "Жим в тренажёре от груди вверх", "s": "Разм. 2 подх. Раб. 3×6–10", "z": 1, "c": "Спина прижата, лопатки сведены. Внизу — растяжение груди, вверху не выпрямляй руки до щелчка.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=ibeKYPkHsK8"}, {"n": "Жим гантелей на горизонтальной скамье", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 1, "c": "Опускай гантели глубоко, до растяжения груди. Вверху не стукай гантели друг о друга.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=odsAnZIk58k"}, {"n": "Жим в тренажёре от груди вперёд", "s": "2×10–12", "z": 0, "c": "Ручки на уровне середины груди. Медленно назад, мощно вперёд.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=ibeKYPkHsK8"}, {"n": "Разведение гантелей на наклонной скамье 30°", "s": "3×10–12", "z": 0, "c": "Вес умеренный. Опускай широко до сильного растяжения груди, локти слегка согнуты и не меняют угол.", "r": "1,30 мин", "v": "https://www.youtube.com/watch?v=QaJcczm4uZU"}, {"n": "Сгибание рук с гантелями сидя с разворотом", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 0, "c": "Сидя спина прижата — так не читингуешь. Разворачивай кисть мизинцем вверх на подъёме.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=3qpebLCt_2c"}, {"n": "Сгибание рук с разворотом стоя", "s": "2×10–12", "z": 0, "c": "Поочерёдно или вместе. Полная амплитуда, без раскачки.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=3qpebLCt_2c"}, {"n": "Сгибание рук в блоке с верёвкой (молот)", "s": "2×12–15", "z": 0, "c": "Локти прижаты, вверху разводи концы каната в стороны.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=OeykixsqpHA"}, {"n": "Скручивание лёжа на наклонной скамье", "s": "3×12–15", "z": 1, "c": "Скручивайся, а не садись: поясница прижата, подбородок к груди. Выдох на подъёме.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=4DbFWZs118A"}]}, {"title": "Спина + трицепс", "light": false, "week": 4, "label": "Неделя 4 · вариант B", "tip": "ЗДО 1, изоляция до отказа", "ex": [{"n": "Вертикальная тяга параллельным узким хватом", "s": "Разм. 2 подх. Раб. 3×8–10", "z": 1, "c": "Грудь вверх, локти вниз вдоль корпуса. Вверху дай широчайшим растянуться.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=XTFvTcB4jvo"}, {"n": "Тяга гантелей двумя руками на наклонной скамье", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 1, "c": "Лёжа грудью на скамье ~30°. Тяни локтями к поясу, без рывка.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=fgyKfNzjqxg"}, {"n": "Горизонтальная тяга блока узким хватом", "s": "3×10–12", "z": 0, "c": "Тяни к низу живота, сводя лопатки. Вперёд — до растяжения, но спина ровная.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=eLq8RGaHtJE"}, {"n": "Пуловер на блоке с прямой ручкой стоя", "s": "2×12–15", "z": 0, "c": "Руки почти прямые, без помощи трицепса. Чувствуешь широчайшие.", "r": "1,30 мин", "v": "https://www.youtube.com/watch?v=AJc-oynbspA"}, {"n": "Разгибание рук из-за головы с гантелью сидя", "s": "Разм. 1 подх. Раб. 3×8–12", "z": 0, "c": "Локти близко к голове. Внизу — глубокое растяжение трицепса, это главная фишка упражнения.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=7QVHcc_aP5Y"}, {"n": "Разгибание рук в блоке (прямая ручка)", "s": "2×10–12", "z": 0, "c": "Локти прижаты, работают только предплечья. Без помощи корпусом.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=Kn4h8gY7raQ"}, {"n": "Разгибание рук в блоке с верёвкой", "s": "2×12–15", "z": 0, "c": "Локти прижаты к бокам. Внизу разводи концы каната и дожимай.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=7_CV_X-3XRE"}, {"n": "Подъём ног в висе на локтях", "s": "3×12–15", "z": 1, "c": "Поднимай колени к груди, подкручивая таз. Вниз медленно, без раскачки.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=2dAvqufnNXU"}]}, {"title": "Плечи + руки", "light": false, "week": 4, "label": "Неделя 4 · вариант B", "tip": "ЗДО 1, изоляция до отказа", "ex": [{"n": "Жим гантелей сидя", "s": "Разм. 2 подх. Раб. 3×8–10", "z": 1, "c": "Спинка почти вертикальная. Гантели опускай до уровня ушей, локти чуть вперёд от корпуса.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=uaClhQqTGh4"}, {"n": "Махи гантелями в стороны стоя", "s": "4×12–15", "z": 0, "c": "Лёгкий наклон вперёд. Вес такой, чтобы без читинга. Последний подход — дропсет: −30% и ещё до отказа.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=jlz9upE5_hE"}, {"n": "Разведение рук в тренажёре (обратная бабочка)", "s": "3×12–15", "z": 0, "c": "Грудью к спинке, руки почти прямые. Разводи назад задней дельтой, лопатки не своди.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=riZefHfau5k"}, {"n": "Махи гантелями в стороны сидя", "s": "3×15–20", "z": 0, "c": "Сидя без раскачки. Поднимай до уровня плеч локтями, мизинец чуть выше большого пальца.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=jlz9upE5_hE"}, {"n": "Сгибание рук в блоке", "s": "2×12–15", "z": 0, "c": "Постоянное натяжение. Вверху пауза и сжатие, вниз медленно.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=dhJ2keTZGI4"}, {"n": "Разгибание рук в блоке с верёвкой", "s": "2×12–15", "z": 0, "c": "Локти прижаты к бокам. Внизу разводи концы каната и дожимай.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=7_CV_X-3XRE"}, {"n": "Скручивание лёжа на наклонной скамье", "s": "3×12–15", "z": 1, "c": "Скручивайся, а не садись: поясница прижата, подбородок к груди. Выдох на подъёме.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=4DbFWZs118A"}]}, {"title": "Грудь + бицепс", "light": false, "week": 5, "label": "Неделя 5 · вариант A", "tip": "Пик блока: дави рекорды", "ex": [{"n": "Жим гантелей на наклонной скамье 30°", "s": "Разм. 2 подх. Раб. 3×6–10", "z": 1, "c": "Лопатки сведены и прижаты к скамье. Опускай до растяжения груди, локти под 45–60° к корпусу, не разводи в стороны.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=xwtaHancCQc"}, {"n": "Жим штанги лёжа в тренажёре Смита", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 1, "c": "Гриф опускай на низ груди, локти под 45–60°. Без отбива от груди и без моста.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=R0RyxO58XuM"}, {"n": "Жим в рычажном тренажёре", "s": "2×10–12", "z": 0, "c": "Подстрой сиденье, чтобы ручки были на уровне середины груди. Давишь грудью, плечи не поднимаешь.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=ibeKYPkHsK8"}, {"n": "Сведение рук в тренажёре (бабочка)", "s": "3×12–15", "z": 0, "c": "Локти чуть согнуты и на уровне плеч. В конце сожми грудь на секунду, назад — до растяжения.", "r": "1,30 мин", "v": "https://www.youtube.com/watch?v=A9dZr9RxwwY"}, {"n": "Сгибание рук со штангой", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 0, "c": "Локти прижаты к бокам и не уезжают вперёд. Без раскачки корпусом. Вниз — медленно, до прямых рук.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=eaHz087oPYk"}, {"n": "Сгибание рук в блоке", "s": "2×12–15", "z": 0, "c": "Постоянное натяжение. Вверху пауза и сжатие, вниз медленно.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=dhJ2keTZGI4"}, {"n": "Сгибание рук хватом «молот»", "s": "2×10–12", "z": 0, "c": "Ладони смотрят друг на друга. Качает брахиалис — он делает руку визуально толще.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=WsWd1sK6nzY"}, {"n": "Подъём ног в висе на локтях", "s": "3×12–15", "z": 1, "c": "Поднимай колени к груди, подкручивая таз. Вниз медленно, без раскачки.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=2dAvqufnNXU"}]}, {"title": "Спина + трицепс", "light": false, "week": 5, "label": "Неделя 5 · вариант A", "tip": "Пик блока: дави рекорды", "ex": [{"n": "Вертикальная тяга широким хватом к груди", "s": "Разм. 2 подх. Раб. 3×8–10", "z": 1, "c": "Тяни локтями вниз к бокам, грудь навстречу грифу. Вверху — полное растяжение спины.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=98DtjucqpT4"}, {"n": "Тяга Т-грифа с опорой узким хватом", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 1, "c": "Грудь прижата к опоре всё время. Тяни локтями назад, вверху сведи лопатки на секунду.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=xgKjVpE9Tnc"}, {"n": "Горизонтальная тяга блока широким хватом", "s": "3×10–12", "z": 0, "c": "Локти в стороны — работает верх спины и задняя дельта. Корпус не раскачивай.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=1NNNrPc4GlM"}, {"n": "Пуловер на блоке с верёвкой стоя", "s": "2×12–15", "z": 0, "c": "Руки почти прямые, тянешь широчайшими дугой к бёдрам. Вверху — растяжение.", "r": "1,30 мин", "v": "https://www.youtube.com/watch?v=AJc-oynbspA"}, {"n": "Французский жим с гантелями лёжа", "s": "Разм. 1 подх. Раб. 3×8–10", "z": 0, "c": "Локти смотрят в потолок и не гуляют. Опускай гантели за голову до растяжения трицепса.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=UhjZOt3w7Uo"}, {"n": "Разгибание одной руки из-за головы с гантелью сидя", "s": "2×10–12", "z": 0, "c": "Свободной рукой придерживай локоть рабочей. Глубоко вниз, вверх без щелчка.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=G7TbiM0arjQ"}, {"n": "Разгибание рук в блоке с верёвкой", "s": "2×12–15", "z": 0, "c": "Локти прижаты к бокам. Внизу разводи концы каната и дожимай.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=7_CV_X-3XRE"}, {"n": "Скручивание лёжа на наклонной скамье", "s": "3×12–15", "z": 1, "c": "Скручивайся, а не садись: поясница прижата, подбородок к груди. Выдох на подъёме.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=4DbFWZs118A"}]}, {"title": "Плечи + руки", "light": false, "week": 5, "label": "Неделя 5 · вариант A", "tip": "Пик блока: дави рекорды", "ex": [{"n": "Жим гантелей сидя", "s": "Разм. 2 подх. Раб. 3×8–10", "z": 1, "c": "Спинка почти вертикальная. Гантели опускай до уровня ушей, локти чуть вперёд от корпуса.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=uaClhQqTGh4"}, {"n": "Махи гантелями в стороны сидя", "s": "4×12–15", "z": 0, "c": "Сидя без раскачки. Поднимай до уровня плеч локтями, мизинец чуть выше большого пальца.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=jlz9upE5_hE"}, {"n": "Разведение рук в тренажёре (обратная бабочка)", "s": "3×12–15", "z": 0, "c": "Грудью к спинке, руки почти прямые. Разводи назад задней дельтой, лопатки не своди.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=riZefHfau5k"}, {"n": "Махи гантелями в стороны стоя", "s": "3×15–20", "z": 0, "c": "Лёгкий наклон вперёд. Вес такой, чтобы без читинга. Последний подход — дропсет: −30% и ещё до отказа.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=jlz9upE5_hE"}, {"n": "Сгибание рук в блоке с верёвкой (молот)", "s": "2×12–15", "z": 0, "c": "Локти прижаты, вверху разводи концы каната в стороны.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=OeykixsqpHA"}, {"n": "Разгибание рук в блоке (прямая ручка)", "s": "2×12–15", "z": 0, "c": "Локти прижаты, работают только предплечья. Без помощи корпусом.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=Kn4h8gY7raQ"}, {"n": "Подъём ног в висе на локтях", "s": "3×12–15", "z": 1, "c": "Поднимай колени к груди, подкручивая таз. Вниз медленно, без раскачки.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=2dAvqufnNXU"}]}, {"title": "Грудь + бицепс", "light": true, "week": 6, "label": "Неделя 6 · разгрузка", "tip": "Разгрузка: веса −40%, 2 подхода, техника", "ex": [{"n": "Жим гантелей на наклонной скамье 30°", "s": "Раб. 2×6–10", "z": 4, "c": "Лопатки сведены и прижаты к скамье. Опускай до растяжения груди, локти под 45–60° к корпусу, не разводи в стороны.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=xwtaHancCQc"}, {"n": "Жим штанги лёжа в тренажёре Смита", "s": "Раб. 2×8–10", "z": 4, "c": "Гриф опускай на низ груди, локти под 45–60°. Без отбива от груди и без моста.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=R0RyxO58XuM"}, {"n": "Жим в рычажном тренажёре", "s": "Раб. 2×10–12", "z": 4, "c": "Подстрой сиденье, чтобы ручки были на уровне середины груди. Давишь грудью, плечи не поднимаешь.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=ibeKYPkHsK8"}, {"n": "Сведение рук в тренажёре (бабочка)", "s": "Раб. 2×12–15", "z": 4, "c": "Локти чуть согнуты и на уровне плеч. В конце сожми грудь на секунду, назад — до растяжения.", "r": "1,30 мин", "v": "https://www.youtube.com/watch?v=A9dZr9RxwwY"}, {"n": "Сгибание рук со штангой", "s": "Раб. 2×8–10", "z": 4, "c": "Локти прижаты к бокам и не уезжают вперёд. Без раскачки корпусом. Вниз — медленно, до прямых рук.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=eaHz087oPYk"}, {"n": "Сгибание рук в блоке", "s": "Раб. 2×12–15", "z": 4, "c": "Постоянное натяжение. Вверху пауза и сжатие, вниз медленно.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=dhJ2keTZGI4"}, {"n": "Сгибание рук хватом «молот»", "s": "Раб. 2×10–12", "z": 4, "c": "Ладони смотрят друг на друга. Качает брахиалис — он делает руку визуально толще.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=WsWd1sK6nzY"}, {"n": "Подъём ног в висе на локтях", "s": "Раб. 2×12–15", "z": 2, "c": "Поднимай колени к груди, подкручивая таз. Вниз медленно, без раскачки.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=2dAvqufnNXU"}]}, {"title": "Спина + трицепс", "light": true, "week": 6, "label": "Неделя 6 · разгрузка", "tip": "Разгрузка: веса −40%, 2 подхода, техника", "ex": [{"n": "Вертикальная тяга широким хватом к груди", "s": "Раб. 2×8–10", "z": 4, "c": "Тяни локтями вниз к бокам, грудь навстречу грифу. Вверху — полное растяжение спины.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=98DtjucqpT4"}, {"n": "Тяга Т-грифа с опорой узким хватом", "s": "Раб. 2×8–10", "z": 4, "c": "Грудь прижата к опоре всё время. Тяни локтями назад, вверху сведи лопатки на секунду.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=xgKjVpE9Tnc"}, {"n": "Горизонтальная тяга блока широким хватом", "s": "Раб. 2×10–12", "z": 4, "c": "Локти в стороны — работает верх спины и задняя дельта. Корпус не раскачивай.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=1NNNrPc4GlM"}, {"n": "Пуловер на блоке с верёвкой стоя", "s": "Раб. 2×12–15", "z": 4, "c": "Руки почти прямые, тянешь широчайшими дугой к бёдрам. Вверху — растяжение.", "r": "1,30 мин", "v": "https://www.youtube.com/watch?v=AJc-oynbspA"}, {"n": "Французский жим с гантелями лёжа", "s": "Раб. 2×8–10", "z": 4, "c": "Локти смотрят в потолок и не гуляют. Опускай гантели за голову до растяжения трицепса.", "r": "2 мин", "v": "https://www.youtube.com/watch?v=UhjZOt3w7Uo"}, {"n": "Разгибание одной руки из-за головы с гантелью сидя", "s": "Раб. 2×10–12", "z": 4, "c": "Свободной рукой придерживай локоть рабочей. Глубоко вниз, вверх без щелчка.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=G7TbiM0arjQ"}, {"n": "Разгибание рук в блоке с верёвкой", "s": "Раб. 2×12–15", "z": 4, "c": "Локти прижаты к бокам. Внизу разводи концы каната и дожимай.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=7_CV_X-3XRE"}, {"n": "Скручивание лёжа на наклонной скамье", "s": "Раб. 2×12–15", "z": 2, "c": "Скручивайся, а не садись: поясница прижата, подбородок к груди. Выдох на подъёме.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=4DbFWZs118A"}]}, {"title": "Плечи + руки", "light": true, "week": 6, "label": "Неделя 6 · разгрузка", "tip": "Разгрузка: веса −40%, 2 подхода, техника", "ex": [{"n": "Жим гантелей сидя", "s": "Раб. 2×8–10", "z": 4, "c": "Спинка почти вертикальная. Гантели опускай до уровня ушей, локти чуть вперёд от корпуса.", "r": "2,30 мин", "v": "https://www.youtube.com/watch?v=uaClhQqTGh4"}, {"n": "Махи гантелями в стороны сидя", "s": "Раб. 2×12–15", "z": 4, "c": "Сидя без раскачки. Поднимай до уровня плеч локтями, мизинец чуть выше большого пальца.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=jlz9upE5_hE"}, {"n": "Разведение рук в тренажёре (обратная бабочка)", "s": "Раб. 2×12–15", "z": 4, "c": "Грудью к спинке, руки почти прямые. Разводи назад задней дельтой, лопатки не своди.", "r": "1,15 мин", "v": "https://www.youtube.com/watch?v=riZefHfau5k"}, {"n": "Махи гантелями в стороны стоя", "s": "Раб. 2×15–20", "z": 4, "c": "Лёгкий наклон вперёд. Вес такой, чтобы без читинга. Последний подход — дропсет: −30% и ещё до отказа.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=jlz9upE5_hE"}, {"n": "Сгибание рук в блоке с верёвкой (молот)", "s": "Раб. 2×12–15", "z": 4, "c": "Локти прижаты, вверху разводи концы каната в стороны.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=OeykixsqpHA"}, {"n": "Разгибание рук в блоке (прямая ручка)", "s": "Раб. 2×12–15", "z": 4, "c": "Локти прижаты, работают только предплечья. Без помощи корпусом.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=Kn4h8gY7raQ"}, {"n": "Подъём ног в висе на локтях", "s": "Раб. 2×12–15", "z": 2, "c": "Поднимай колени к груди, подкручивая таз. Вниз медленно, без раскачки.", "r": "1 мин", "v": "https://www.youtube.com/watch?v=2dAvqufnNXU"}]}];
+// ===================== ОБЩЕЕ: так считают и бот, и приложение =====================
 
-if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0A0A0B'); tg.setBackgroundColor('#0A0A0B'); } catch (e) {} }
-
-const $ = s => document.querySelector(s);
-const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const haptic = t => { try { tg.HapticFeedback.impactOccurred(t || 'light'); } catch (e) {} };
-const toast = t => { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2200); };
-const days = d => { if (!d) return null; const x = new Date(String(d).replace(' ', 'T')); return Math.floor((Date.now() - x) / 864e5); };
-const plural = (n, a, b, c) => { n = Math.abs(n) % 100; const k = n % 10; return n > 10 && n < 20 ? c : k > 1 && k < 5 ? b : k === 1 ? a : c; };
-
-async function call(action, extra) {
-  if (DEMO) return demoCall(action, extra || {});
-  const r = await fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ initData: tg.initData, action }, extra || {})) });
-  const j = await r.json();
-  if (!j.ok) throw new Error(j.error === 'auth' ? 'Нет доступа — открой из своего Telegram' : j.error || 'ошибка');
-  return j;
-}
-
-async function load() {
-  try {
-    S = await call('state');
-    render();
-  } catch (e) {
-    $('#view').innerHTML = `<div class="empty"><div class="e">📡</div>${esc(e.message)}<br><br><button class="btn pri" onclick="load()">Ещё раз</button></div>`;
-  }
-}
-
-// ───── рендер ─────
-const FRESH = ['scored', 'shown'];
-let sortBy = { feed: 'score', intern: 'score' }, ifilter = 'all';
-const SORTS = [['score', '🎯 Оценка'], ['date', '🕒 Свежие'], ['salary', '💰 Зарплата']];
-const salNum = j => { const m = String(j.salary || '').replace(/\s/g, '').match(/\d+/g); if (!m) return -1; let v = Math.max(...m.map(Number)); if (/грн|uah/i.test(j.salary)) v /= 45; if (/час|hour|\/h/i.test(j.salary)) v *= 168; return v; };
-function sorted(list, key) {
-  const by = { score: (a, b) => (b.score || 0) - (a.score || 0), date: (a, b) => String(b.found).localeCompare(String(a.found)), salary: (a, b) => salNum(b) - salNum(a) || (b.score || 0) - (a.score || 0) }[key];
-  return list.slice().sort(by);
-}
-function sortBar(t) { $('#sortbar').innerHTML = 'Сортировка:' + SORTS.map(([k, l]) => `<button class="${sortBy[t] === k ? 'on' : ''}" data-sort="${t}:${k}">${l}</button>`).join(''); }
-function render() {
-  if (!S) return;
-  $('#demoTag').classList.toggle('hidden', !DEMO);
-  const fresh = S.jobs.filter(j => FRESH.includes(j.status));
-  const due = S.jobs.filter(j => j.status === 'applied' && j.remind && j.remind <= new Date().toISOString().slice(0, 10));
-  $('#sub').textContent = `${fresh.length} ${plural(fresh.length, 'свежая', 'свежих', 'свежих')} · обновлено ${S.now.slice(11, 16)}`;
-  badge('#bFeed', fresh.filter(j => j.status === 'scored' && !isIntern(j)).length);
-  badge('#bIntern', fresh.filter(j => j.status === 'scored' && isIntern(j)).length);
-  badge('#bPipe', due.length);
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-  $('#chips').classList.toggle('hidden', tab !== 'feed' && tab !== 'intern');
-  $('#sortbar').classList.toggle('hidden', tab !== 'feed' && tab !== 'intern');
-  ({ feed: renderFeed, intern: renderIntern, pipe: renderPipe, stats: renderStats, radar: renderRadar })[tab]();
-}
-function badge(sel, n) { const el = $(sel); el.textContent = n; el.classList.toggle('hidden', !n); }
-
-function ring(score) {
-  const c = 2 * Math.PI * 21, v = Math.max(0, Math.min(100, score || 0));
-  const col = v >= 85 ? 'var(--red)' : v >= 70 ? 'var(--tx)' : v >= 55 ? 'var(--warn)' : 'var(--mu2)';
-  return `<div class="ring"><svg width="50" height="50"><circle cx="25" cy="25" r="21" stroke="var(--s3)" stroke-width="5" fill="none"/>` +
-    `<circle cx="25" cy="25" r="21" stroke="${col}" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="${c * v / 100} ${c}"/></svg><b>${score == null ? '–' : score}</b></div>`;
-}
-function metaLine(j) {
-  const parts = [j.company, j.location, j.format && j.format !== '?' ? j.format : ''].filter(Boolean).map(esc);
-  parts.push(j.salary ? `<span class="sal">${esc(j.salary)}</span>` : '<span style="color:var(--mu2)">з/п не указана</span>');
-  return parts.join(' · ');
-}
-const isIntern = j => j.intern !== undefined ? !!j.intern : /стаж|частич|intern|trainee|graduate|part[- ]?time|prakse|практикант/i.test((j.employment || '') + ' ' + (j.level || '') + ' ' + j.title);
-const isPart = j => /частич|part/i.test((j.employment || '') + ' ' + j.title);
-function tags(j) {
-  const t = [];
-  if (j.employment) t.push(`<span class="tag ${isIntern(j) ? 'warn' : ''}">${esc(j.employment)}</span>`);
-  if (j.level) t.push(`<span class="tag">${esc(j.level)}</span>`);
-  if (j.cv) t.push(`<button class="tag red" data-link="${esc(j.cvUrl || '')}">📎 CV: ${esc(j.cv)}</button>`);
-  return t.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${t.join('')}</div>` : '';
-}
-const lines = v => String(v || '').split('\n').filter(Boolean);
-function section(icon, title, v) {
-  const l = lines(v); if (!l.length) return '';
-  return `<div class="dsec"><h4>${icon} ${title}</h4><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
-}
-
-function renderFeed() {
-  const fresh = S.jobs.filter(j => FRESH.includes(j.status) && !isIntern(j));
-  sortBar('feed');
-  const fams = {};
-  fresh.forEach(j => { fams[j.family || 'Другое'] = (fams[j.family || 'Другое'] || 0) + 1; });
-  const chips = [['all', 'Все', fresh.length], ['hot', '🔥 85+', fresh.filter(j => j.score >= 85).length], ['new', 'Не видел', fresh.filter(j => j.status === 'scored').length]]
-    .concat(Object.keys(fams).sort((a, b) => fams[b] - fams[a]).map(f => ['f:' + f, f, fams[f]]));
-  $('#chips').innerHTML = chips.map(([k, t, n]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${esc(k)}">${esc(t)}<b>${n}</b></button>`).join('');
-  let list = fresh;
-  if (filter === 'hot') list = list.filter(j => j.score >= 85);
-  else if (filter === 'new') list = list.filter(j => j.status === 'scored');
-  else if (filter.startsWith('f:')) list = list.filter(j => (j.family || 'Другое') === filter.slice(2));
-  if (!list.length) {
-    $('#view').innerHTML = `<div class="empty"><div class="e">🎯</div>Свежих подходящих нет.<br>HUNTER прочёсывает источники каждый день в 18:00.<br><br><button class="btn pri" data-go="radar">Открыть радар</button></div>`;
-    return;
-  }
-  $('#view').innerHTML = sorted(list, sortBy.feed).map(jobCard).join('');
-}
-
-function renderIntern() {
-  const all = S.jobs.filter(j => FRESH.includes(j.status) && isIntern(j));
-  sortBar('intern');
-  const remote = j => /удал|віддал|remote/i.test((j.format || '') + ' ' + (j.location || ''));
-  const riga = j => /rīga|riga|рига/i.test(j.location || '');
-  const chips = [['all', 'Все', all], ['intern', '🎓 Стажировки', all.filter(j => !isPart(j))], ['part', '⏱ Part-time', all.filter(isPart)],
-    ['remote', '🌍 Удалённо', all.filter(remote)], ['riga', '📍 Рига', all.filter(riga)], ['new', 'Не видел', all.filter(j => j.status === 'scored')]];
-  $('#chips').innerHTML = chips.map(([k, t, l]) => `<button class="chip ${ifilter === k ? 'on' : ''}" data-if="${k}">${t}<b>${l.length}</b></button>`).join('');
-  const list = (chips.find(c => c[0] === ifilter) || chips[0])[2];
-  if (!list.length) {
-    $('#view').innerHTML = `<div class="empty"><div class="e">🎓</div>Свежих стажировок и part-time пока нет.<br>Ищу их на LinkedIn, cv.lv, DOU, robota.ua и work.ua каждый вечер в 18:00.</div>`;
-    return;
-  }
-  $('#view').innerHTML = sorted(list, sortBy.intern).map(jobCard).join('');
-}
-function jobCard(j) {
-  return `<div class="job ${j.score >= 85 ? 'hot' : ''}" data-open="${j.id}">
-    <div class="job-top">${ring(j.score)}<div class="job-main">
-      <div class="fam">${esc(j.family || '')}${j.status === 'scored' ? ' · <span style="color:var(--red2)">new</span>' : ''}</div>
-      <h3>${esc(j.title)}</h3><div class="meta">${metaLine(j)}</div>${tags(j)}</div></div>
-    ${lines(j.duties).length ? `<div class="preview"><b>Что делать:</b> ${esc(lines(j.duties).slice(0, 2).join('; '))}${lines(j.duties).length > 2 ? '…' : ''}</div>` : ''}
-    ${j.why || j.gaps ? `<div class="why">${j.why ? `<div><i>✅</i><span>${esc(j.why)}</span></div>` : ''}${j.gaps ? `<div><i>⚠️</i><span>${esc(j.gaps)}</span></div>` : ''}</div>` : ''}
-    ${j.line ? `<div class="line">«${esc(j.line)}»</div>` : ''}
-    <div class="acts">
-      <button class="btn gh" data-letter="${j.id}">✍️ Письмо</button>
-      <button class="btn pri" data-st="${j.id}:applied">✅ Откликнулся</button>
-      <button class="btn ic" data-st="${j.id}:saved" title="Сохранить">⭐</button>
-      <button class="btn ic" data-st="${j.id}:skip" title="Мимо">✕</button>
-    </div></div>`;
-}
-
-function renderPipe() {
-  const g = st => S.jobs.filter(j => st.includes(j.status));
-  const today = new Date().toISOString().slice(0, 10);
-  const stage = (title, items, acts, note) => `<div class="stage"><div class="stage-h"><div class="n">${items.length}</div><h2>${title}</h2></div>` +
-    (items.length ? items.map(j => `<div class="mini" data-open="${j.id}"><div class="r1"><div><h4>${esc(j.title)}</h4><div class="co">${esc(j.company)}${note ? ' · ' + note(j) : ''}</div></div><div class="sc">${j.score ?? ''}</div></div>` +
-      `<div class="acts">${acts(j)}</div></div>`).join('') : `<div class="hint" style="margin:0 4px 6px">Пусто</div>`) + `</div>`;
-  const ap = g(['applied']).sort((a, b) => (a.remind || '').localeCompare(b.remind || ''));
-  $('#view').innerHTML =
-    stage('🏆 Офферы', g(['offer']), j => `<button class="btn gh" data-open="${j.id}">Детали</button>`) +
-    stage('🎤 Собесы', g(['interview']), j => `<button class="btn pri" data-st="${j.id}:offer">🏆 Оффер</button><button class="btn gh" data-prep="${j.id}">🧠 Подготовка</button><button class="btn ic" data-st="${j.id}:rejected">✕</button>`,
-      j => { const r = lines(j.replies).pop(); return r ? '📬 ' + esc(r) : ''; }) +
-    stage('📤 Отклики', ap, j => `<button class="btn pri" data-st="${j.id}:interview">🎤 Позвали</button><button class="btn gh" data-snooze="${j.id}">⏰ +7 дн</button><button class="btn ic" data-st="${j.id}:rejected">✕</button>`,
-      j => { const d = days(j.applied); const late = j.remind && j.remind <= today; const r = lines(j.replies).pop(); return `${d == null ? '' : d + ' дн. назад'}${late ? ' · <span style="color:var(--red2);font-weight:700">пора follow-up</span>' : ''}${r ? '<br>📬 ' + esc(r) : ''}`; }) +
-    stage('⭐ Сохранённые', g(['saved']), j => `<button class="btn gh" data-letter="${j.id}">✍️ Письмо</button><button class="btn pri" data-st="${j.id}:applied">✅ Откликнулся</button><button class="btn ic" data-st="${j.id}:skip">✕</button>`) +
-    `<div class="hint" style="margin-top:18px">Отказов: ${g(['rejected']).length} · пропущено: ${g(['skip']).length}. Каждое «нет» — минус одна дверь, а не минус ты.</div>`;
-}
-
-function renderStats() {
-  const st = S.stats;
-  const max = Math.max(1, st.good);
-  const fun = [['Подходящих', st.good], ['Откликов', st.applied], ['Собесов', st.interview], ['Офферов', st.offer]];
-  const wMax = Math.max(1, ...st.weeks.map(w => w.good));
-  const fams = Object.entries(st.families).sort((a, b) => b[1] - a[1]);
-  const fMax = Math.max(1, ...fams.map(f => f[1]));
-  $('#view').innerHTML = `
-    <div class="kpis">
-      <div class="kpi acc"><div class="v h">${st.applied}</div><div class="l">откликов всего</div></div>
-      <div class="kpi"><div class="v h">${st.response}%</div><div class="l">отклик → собес</div></div>
-      <div class="kpi"><div class="v h">${st.good}</div><div class="l">подходящих вакансий</div></div>
-      <div class="kpi"><div class="v h">${st.interview}</div><div class="l">собесов и офферов</div></div>
-    </div>
-    <div class="panel"><h3>ВОРОНКА</h3><div class="fun">${fun.map(([l, v]) => `<div class="fun-r"><span>${l}</span><div class="bar"><i style="width:${Math.max(v ? 3 : 0, v / max * 100)}%"></i></div><b>${v}</b></div>`).join('')}</div></div>
-    <div class="panel"><h3>ПО НЕДЕЛЯМ</h3><div class="wk">${st.weeks.map(w => `<div class="c"><div class="st" style="height:${Math.max(4, w.good / wMax * 100)}%">
-      <i style="height:${w.good ? w.applied / w.good * 100 : 0}%;background:var(--red)"></i><i style="flex:1;background:var(--s3)"></i></div><span>${w.label}</span></div>`).join('')}</div>
-      <div class="legend"><span><i style="background:var(--s3)"></i>подходящие</span><span><i style="background:var(--red)"></i>из них отклики</span></div></div>
-    <div class="panel"><h3>НАПРАВЛЕНИЯ</h3><div class="fun">${fams.length ? fams.map(([f, v]) => `<div class="fun-r" style="grid-template-columns:130px 1fr 30px"><span>${esc(f)}</span><div class="bar r"><i style="width:${v / fMax * 100}%"></i></div><b>${v}</b></div>`).join('') : '<span class="hint">Пока нет данных</span>'}</div></div>
-    <div class="hint" style="margin:14px 4px">Всего в базе ${st.total}, ждут оценки ${st.pending}.</div>`;
-}
-
-function renderRadar() {
-  const on = S.sources.filter(s => s.on);
-  const err = on.filter(s => s.error).length;
-  $('#view').innerHTML = `
-    <button class="scan" id="scanBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 12l6-6"/><circle cx="12" cy="12" r="9"/></svg>Прочесать всё сейчас</button>
-    <div class="sec-t"><h2>Добавить</h2></div>
-    <div class="add"><input id="addUrl" placeholder="Ссылка на вакансию или карьеру компании" inputmode="url"><button class="btn pri" style="flex:none" id="addBtn">＋</button></div>
-    <div class="hint">Вакансию оценю и добавлю в ленту. Страницу карьеры на SmartRecruiters, Greenhouse, Lever, Workable или Teamtailor — поставлю на мониторинг.</div>
-    <div class="sec-t"><h2>Источники</h2><span>${on.length} вкл${err ? ` · <span style="color:var(--red2)">${err} с ошибкой</span>` : ''}</span></div>
-    ${S.sources.map(s => `<div class="src"><span class="dot ${!s.on ? '' : s.error ? 'err' : s.last ? 'ok' : ''}"></span>
-      <div class="t"><b>${esc(s.name)}</b>${s.error ? `<span class="er">${esc(s.error)}</span>` : `<span>${esc(s.type)}${s.last ? ` · ${esc(String(s.last).slice(5, 16))} · найдено ${s.found || 0}, новых ${s.added || 0}` : ' · ещё не запускался'}</span>`}</div>
-      <button class="sw ${s.on ? 'on' : ''}" data-src="${s.row}"></button></div>`).join('')}
-    <div class="hint" style="margin:10px 4px 20px">Письма LinkedIn, cv.lv, work.ua и robota.ua: включи на этих сайтах уведомления о вакансиях на свой Gmail — HUNTER их разберёт.</div>`;
-}
-
-// ───── шторки ─────
-function openSheet(html) { $('#sheetBody').innerHTML = html; $('#shade').classList.add('on'); $('#sheet').classList.add('on'); }
-function closeSheet() { $('#shade').classList.remove('on'); $('#sheet').classList.remove('on'); }
-function jobById(id) { return S.jobs.find(j => j.id === id); }
-
-function openJob(id) {
-  const j = jobById(id); if (!j) return;
-  const ST = { scored: ['Новая', 'red'], shown: ['Показана', ''], saved: ['Сохранена', 'warn'], applied: ['Отклик', 'ok'], interview: ['Собес', 'ok'], offer: ['Оффер', 'ok'], rejected: ['Отказ', ''], skip: ['Мимо', ''] };
-  const [stt, cls] = ST[j.status] || [j.status, ''];
-  openSheet(`<div style="display:flex;gap:12px;align-items:center">${ring(j.score)}<div><span class="tag ${cls}">${stt}</span> <span class="tag">${esc(j.family || '')}</span></div></div>
-    <h2 class="h" style="margin-top:12px">${esc(j.title)}</h2><div class="co">${metaLine(j)}</div>${tags(j)}
-    ${section('📋', 'Что делать', j.duties)}${section('🎯', 'Что требуют', j.requirements)}
-    ${j.skills ? `<div class="dsec"><h4>🧰 Навыки</h4><div style="display:flex;gap:6px;flex-wrap:wrap">${j.skills.split(/,\s*/).filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join('')}</div></div>` : ''}
-    ${j.perks ? `<div class="dsec"><h4>🎁 Дают</h4><div style="font-size:14px;color:#DADAE0">${esc(j.perks)}</div></div>` : ''}
-    ${!j.duties && !j.requirements ? '<div class="hint" style="margin:14px 0 0">Описание не подтянулось — детали по ссылке.</div>' : ''}
-    ${j.replies ? section('📬', 'Ответы работодателя', j.replies) : ''}
-    <div class="kv">${j.verdict ? `<div><i>🧭</i><span>Вердикт: <b>${esc(j.verdict)}</b></span></div>` : ''}${j.why ? `<div><i>✅</i><span>${esc(j.why)}</span></div>` : ''}${j.gaps ? `<div><i>⚠️</i><span>${esc(j.gaps)}</span></div>` : ''}
-      <div><i>📡</i><span>${esc(j.source)} · ${esc(String(j.found).slice(0, 10))}</span></div>${j.applied ? `<div><i>📤</i><span>Отклик ${esc(String(j.applied).slice(0, 10))}${j.remind ? ', напомню ' + esc(j.remind) : ''}</span></div>` : ''}</div>
-    ${j.line ? `<div class="line">«${esc(j.line)}»</div>` : ''}
-    <textarea id="note" placeholder="Заметка: кому писал, что спросить, зарплата…">${esc(j.note || '')}</textarea>
-    <div class="acts"><button class="btn pri" data-link="${esc(j.url)}">Открыть вакансию ↗</button><button class="btn gh" data-letter="${j.id}">✍️ Письмо</button></div>
-    <div class="acts"><button class="btn gh" data-savenote="${j.id}">💾 Сохранить заметку</button>${j.status !== 'applied' ? `<button class="btn gh" data-st="${j.id}:applied">✅ Откликнулся</button>` : `<button class="btn gh" data-st="${j.id}:interview">🎤 Позвали</button>`}</div>`);
-}
-
-async function openLetter(id, force) {
-  const j = jobById(id);
-  openSheet(`<h2 class="h">Сопроводительное</h2><div class="co">${esc(j.company)} · ${esc(j.title)}</div><div class="loader" style="padding:40px 0"><div class="spin"></div>${force ? 'Переписываю…' : j.hasLetter ? 'Достаю…' : 'Пишу под вакансию, ~20 секунд…'}</div>`);
-  try {
-    const r = await call('letter', { id, force: !!force });
-    j.hasLetter = true;
-    const [letter, note] = r.text.split(/\n-{3,}\n/);
-    openSheet(`<h2 class="h">Сопроводительное</h2><div class="co">${esc(j.company)} · ${esc(j.title)}</div>
-      <div class="letter" id="letterText">${esc(letter.trim())}</div>${note ? `<div class="note-box">📝 ${esc(note.trim())}</div>` : ''}
-      <div class="acts"><button class="btn pri" id="copyBtn">📋 Скопировать</button><button class="btn gh" data-reletter="${id}">🔁 Переписать</button></div>
-      <div class="acts"><button class="btn gh" data-link="${esc(j.url)}">Открыть вакансию ↗</button>${j.status !== 'applied' ? `<button class="btn gh" data-st="${id}:applied">✅ Отправил</button>` : ''}</div>`);
-    $('#copyBtn').onclick = () => { copy(letter.trim()); };
-  } catch (e) { openSheet(`<div class="empty"><div class="e">😬</div>${esc(e.message)}</div>`); }
-}
-function copy(t) {
-  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Скопировал ✅'))
-    .catch(() => { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); toast('Скопировал ✅'); });
-  haptic('medium');
-}
-
-// ───── действия ─────
-const ST_TOAST = { applied: 'Отклик записан 💪 Напомню про follow-up', saved: 'Сохранил ⭐', skip: 'Мимо', interview: 'Жёстко! Шпаргалка — в чате', offer: '🏆 ОФФЕР!', rejected: 'Их потеря. Дальше 👊' };
-async function setStatus(id, status) {
-  const j = jobById(id); const prev = j.status;
-  j.status = status; if (status === 'applied' && !j.applied) j.applied = new Date().toISOString().slice(0, 16).replace('T', ' ');
-  haptic(status === 'skip' ? 'light' : 'medium'); toast(ST_TOAST[status] || 'Готово'); closeSheet(); render();
-  try {
-    const r = await call('status', { id, status });
-    Object.assign(j, r.job || {});
-    if (status === 'interview') call('prep', { id }).catch(() => {});
-    render();
-  } catch (e) { j.status = prev; render(); toast('Не сохранилось: ' + e.message); }
-}
-
-document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-sort],[data-if],[data-st],[data-letter],[data-reletter],[data-open],[data-f],[data-go],[data-link],[data-snooze],[data-prep],[data-src],[data-savenote],nav button,#scanBtn,#addBtn,#shade,#closeX');
-  if (!t) return;
-  if (t.matches('nav button')) { tab = t.dataset.t; window.scrollTo(0, 0); haptic(); return render(); }
-  if (t.id === 'shade' || t.id === 'closeX') return closeSheet();
-  if (t.dataset.st) { e.stopPropagation(); const [id, st] = t.dataset.st.split(':'); return setStatus(id, st); }
-  if (t.dataset.letter) { e.stopPropagation(); return openLetter(t.dataset.letter); }
-  if (t.dataset.reletter) return openLetter(t.dataset.reletter, true);
-  if (t.dataset.f) { filter = t.dataset.f; haptic(); return renderFeed(); }
-  if (t.dataset.if) { ifilter = t.dataset.if; haptic(); return renderIntern(); }
-  if (t.dataset.sort) { const [tb, k] = t.dataset.sort.split(':'); sortBy[tb] = k; haptic(); return render(); }
-  if (t.dataset.go) { tab = t.dataset.go; return render(); }
-  if (t.dataset.link) { e.stopPropagation(); return tg && tg.openLink ? tg.openLink(t.dataset.link) : window.open(t.dataset.link, '_blank'); }
-  if (t.dataset.snooze) { e.stopPropagation(); const r = await call('snooze', { id: t.dataset.snooze }); Object.assign(jobById(t.dataset.snooze), r.job || {}); toast('Напомню через 7 дней ⏰'); return render(); }
-  if (t.dataset.prep) { e.stopPropagation(); await call('prep', { id: t.dataset.prep }); return toast('Шпаргалка улетела в чат 🧠'); }
-  if (t.dataset.savenote) { await call('note', { id: t.dataset.savenote, note: $('#note').value }); jobById(t.dataset.savenote).note = $('#note').value; toast('Заметку сохранил'); return closeSheet(); }
-  if (t.dataset.src) {
-    const s = S.sources.find(x => String(x.row) === t.dataset.src); s.on = !s.on; haptic(); renderRadar();
-    try { S = await call('source', { row: s.row, on: s.on }); } catch (er) { s.on = !s.on; toast(er.message); } return render();
-  }
-  if (t.id === 'scanBtn') {
-    t.disabled = true; t.innerHTML = '<div class="spin" style="width:20px;height:20px;border-width:2px;border-top-color:#fff"></div>Прочёсываю… до 2 минут';
-    try { const r = await call('scan'); S = r; toast(r.busy ? 'Сбор уже идёт' : `Новых ${r.added} — оцениваю, лучшие придут в чат`); } catch (er) { toast(er.message); }
-    return render();
-  }
-  if (t.id === 'addBtn') {
-    const url = $('#addUrl').value.trim(); if (!/^https?:\/\//.test(url)) return toast('Вставь ссылку целиком, с https://');
-    t.disabled = true; toast('Смотрю ссылку…');
-    try { S = await call('add', { url }); toast('Готово — результат и в чате'); } catch (er) { toast(er.message); }
-    return render();
-  }
-  if (t.dataset.open) return openJob(t.dataset.open);
-});
-
-// ───── демо-режим (без Telegram) ─────
-function demoCall(action, x) {
-  return new Promise(res => setTimeout(() => {
-    if (action === 'state') return res(Object.assign({ ok: true }, JSON.parse(JSON.stringify(DEMO_STATE))));
-    if (action === 'letter') return res({ ok: true, text: DEMO_LETTER });
-    if (action === 'status') { const j = DEMO_STATE.jobs.find(j => j.id === x.id); j.status = x.status; return res({ ok: true, job: j }); }
-    if (action === 'scan') return res(Object.assign({ ok: true, added: 3, scored: 3 }, DEMO_STATE));
-    res(Object.assign({ ok: true }, DEMO_STATE));
-  }, action === 'letter' ? 700 : 250));
-}
-const DEMO_LETTER = `Dear Hiring Team,
-
-I work as a Game Presenter at Evolution in Riga, so I see live casino games from the inside every day: how rounds run, where mistakes happen and when a situation needs to be escalated.
-
-Before that, I spent three years at an international crypto exchange. In customer support I handled account, transaction and verification requests, and I flagged suspicious deposits from low-reputation exchangers to the responsible team. As a Partnership Manager I researched partners and their products before B2B deals.
-
-I am now finishing a Master's in Business Management with a thesis on risk management in iGaming, and I use Excel daily (SUMIFS, COUNTIFS, IF/IFS). I would be glad to bring this mix of game knowledge and risk awareness to your Fraud team.
-
-Kind regards,
-Kyrylo Trushyn
----
-Проверь: можно ли упоминать, что ты сейчас в Evolution, если вакансия у конкурента.`;
-const DJ = (o) => Object.assign({ cv: /Account|Sales/.test(o.family) ? 'Account / Partnership / Sales' : /Trust|Oper|Support/.test(o.family) ? 'Trust & Safety / Operations' : o.company === 'Evolution' ? 'GIR (Evolution)' : 'Fraud / Risk / AML / Payments', cvUrl: 'https://claude.ai/artifact/4BfhfWnj5NfQivUH6FJgyG', format: '', salary: '', note: '', applied: '', remind: '', hasLetter: false, verdict: 'подаваться', found: '2026-11-23 05:30' }, o);
-const DEMO_STATE = {
-  now: '2026-11-23 10:30', threshold: 60,
-  jobs: [
-    DJ({ id: 'j1', source: 'Evolution', company: 'Evolution', title: 'Junior GIR Risk Analyst', location: 'Riga', format: 'офис', score: 91, employment: 'полная ставка', level: 'junior',
-      duties: 'Мониторить live-игры и раунды на подозрительную активность\nРасследовать кейсы advantage play и сговора\nГотовить отчёты для операторов\nЭскалировать инциденты по протоколу',
-      requirements: 'Английский B2\nВнимательность к деталям, аналитическое мышление\nГотовность работать по сменам\nОпыт в iGaming будет плюсом', skills: 'Excel, SQL (плюс), Power BI (плюс)', perks: 'Обучение, медстраховка, внутренний рост', family: 'Fraud/Risk', status: 'scored', why: 'Знаешь live-игры изнутри и уже в компании — внутренний переход', gaps: 'Просят SQL на базовом уровне', line: 'Тю, бро, это прям твой этаж — только лифт другой. Подавайся сегодня.' }),
-    DJ({ id: 'j2', source: 'cv.lv (письма)', company: 'Entain NCE', title: 'Payment Analyst', location: 'Rīga', format: 'офис', salary: '€1 600–2 100', score: 86, family: 'Payments', status: 'scored', why: 'Фрод-проверки платежей + опыт с транзакциями в поддержке', gaps: 'Желателен латышский', line: 'Optibet-движ, платежи и фрод — шаришь в этом с биржи.' }),
-    DJ({ id: 'j3', source: 'Mintos', company: 'Mintos', title: 'AML Analyst (CDD)', location: 'Riga', format: 'гибрид', salary: '€2 300–2 700', score: 64, family: 'KYC/AML', status: 'shown', verdict: 'можно попробовать', why: 'Финтех, Рига, гибрид', gaps: 'Хотят 2+ года именно в AML', line: 'Планка повыше, но попытка не пытка — закинь с упором на биржу.' }),
-    DJ({ id: 'j13', source: 'LinkedIn · стажировки и part-time', company: 'Luminor', title: 'AML Intern (part-time)', location: 'Riga', format: 'гибрид', score: 77, family: 'KYC/AML', status: 'scored', employment: 'стажировка', level: 'стажёр',
-      duties: 'Помогать команде AML со скринингом клиентов\nПроверять документы KYC\nВести реестр кейсов в Excel', requirements: 'Студент магистратуры или бакалавриата\nАнглийский B2, латышский будет плюсом\n20–30 часов в неделю', skills: 'Excel, внимательность', why: 'Студент магистратуры, опыт верификации на бирже', gaps: 'Английский B2 в требованиях', line: 'Стажка в банке — вход в AML с чёрного хода, по кайфу.' }),
-    DJ({ id: 'j14', source: 'robota.ua · стажер віддалено', company: 'Betinvest', title: 'Стажер відділу антифроду', location: 'Київ, віддалено', format: 'удалённо', salary: '15000–20000 грн', score: 74, family: 'Fraud/Risk', status: 'scored', employment: 'стажировка', level: 'стажёр', found: '2026-11-24 18:12',
-      duties: 'Перевіряти підозрілі ставки і бонус-абʼюз\nВести кейси в таблиці\nДопомагати аналітикам з репортами', requirements: 'Студент або випускник\nУважність, Excel\nАнглійська B1', skills: 'Excel, Google Sheets', why: 'iGaming и антифрод, удалённо', gaps: '', line: 'Стажка в антифроде беттинга — прямо под твой диплом.' }),
-    DJ({ id: 'j15', source: 'cv.lv · prakse', company: 'Swedbank', title: 'Part-time KYC Assistant', location: 'Rīga', format: 'гибрид', salary: '€900–1100 (bruto)', score: 68, family: 'KYC/AML', status: 'shown', employment: 'частичная занятость', level: 'junior', found: '2026-11-23 18:20',
-      duties: 'Проверять документы клиентов\nОбновлять данные KYC', requirements: 'Английский B2\nЛатышский — плюс\n20 часов в неделю', skills: 'Excel', why: 'Опыт верификации на бирже', gaps: 'Английский B2', line: 'Подработка в банке — норм старт в KYC.' }),
-    DJ({ id: 'j16', source: 'LinkedIn · стажировки удалённо', company: 'Kindred Group', title: 'Payments Operations Intern', location: 'Remote, EU', format: 'удалённо', score: 63, family: 'Payments', status: 'scored', employment: 'стажировка', level: 'стажёр', found: '2026-11-24 18:10',
-      duties: 'Разбирать ошибки платежей\nГотовить отчёты по чарджбэкам', requirements: 'Студент\nАнглийский B2', skills: 'Excel', why: 'iGaming-платежи', gaps: 'Английский B2', line: 'Средняк, но удалёнка — пробуй.' }),
-    DJ({ id: 'j4', source: 'DOU · fraud', company: 'Casinoso', title: 'Risk, Anti-Fraud & KYC Manager', location: 'віддалено', format: 'удалённо', score: 78, family: 'Fraud/Risk', status: 'scored', why: 'iGaming, удалёнка, русский/украинский в плюс', gaps: 'Хотят опыт с бонус-абьюзом', line: 'Удалёнка в iGaming — по кайфу, залетаем.' }),
-    DJ({ id: 'j5', source: 'GoCardless', company: 'GoCardless', title: 'AML&E Operations Analyst', location: 'Riga, Latvia', format: 'гибрид', score: 72, family: 'KYC/AML', status: 'shown', why: 'Опыт верификации и подозрительных транзакций', gaps: 'Контракт на 12 месяцев', line: 'Норм вход в AML, хоть и на год.' }),
-    DJ({ id: 'j6', source: 'Djinni · всё свежее', company: 'NeverEnding', title: 'Key Account Manager (iGaming)', location: 'Remote, EU', format: 'удалённо', score: 74, family: 'Account/Partnership', status: 'scored', why: 'Два года B2B-партнёрств', gaps: 'Английский C1 в требованиях', line: 'B2B ты качал, но английский у них жёсткий — учти.' }),
-    DJ({ id: 'j7', source: 'Clear Junction', company: 'Clear Junction', title: 'Periodical Monitoring Analyst', location: 'Riga', format: 'офис', score: 69, family: 'KYC/AML', status: 'shown', verdict: 'можно попробовать', why: 'Мониторинг клиентов — близко к твоему опыту', gaps: 'Желателен опыт 1st Line of Defence', line: 'Средняк, но как запасной — норм.' }),
-    DJ({ id: 'j8', source: 'SEB', company: 'SEB', title: 'KYC Regulatory Analyst', location: 'Rīga', format: 'гибрид', score: 75, family: 'KYC/AML', status: 'applied', applied: '2026-11-12 16:40', remind: '2026-11-19', hasLetter: true, why: 'KYC Center Riga берёт без опыта в AML', gaps: '' }),
-    DJ({ id: 'j9', source: 'Ссылка от тебя', company: 'Paybis', title: 'Junior Payments Analyst', location: 'Riga', score: 80, family: 'Payments', status: 'applied', applied: '2026-11-20 15:30', remind: '2026-11-27', hasLetter: true }),
-    DJ({ id: 'j10', source: 'LinkedIn (письма)', company: 'TELUS Digital', title: 'Trust & Safety Specialist (Russian)', location: 'Riga', score: 70, family: 'Trust&Safety', status: 'interview', applied: '2026-11-06 18:00', replies: '18.11 📥 Отклик получен: автоответ рекрутинговой системы\n24.11 🎤 Приглашение на собеседование: HR-звонок 20 минут, просят выбрать слот до пятницы' }),
-    DJ({ id: 'j11', source: 'cv.lv (письма)', company: 'GR8 Tech', title: 'Middle KYC Specialist', location: 'Rīga', score: 73, family: 'KYC/AML', status: 'saved' }),
-    DJ({ id: 'j12', source: 'DOU · Sales', company: 'JustMarkets Tech', title: 'Junior Sales Manager', location: 'віддалено', score: 61, family: 'Sales/BD', status: 'rejected' })
-  ],
-  stats: { total: 148, pending: 2, good: 31, fresh: 4, applied: 9, interview: 1, offer: 0, rejected: 3, response: 11,
-    weeks: [['28.09', 2, 0], ['05.10', 4, 1], ['12.10', 3, 1], ['19.10', 5, 2], ['26.10', 4, 1], ['02.11', 6, 2], ['09.11', 3, 1], ['16.11', 4, 1]].map(([label, good, applied]) => ({ label, good, applied, found: good * 4 })),
-    families: { 'KYC/AML': 11, 'Fraud/Risk': 7, 'Payments': 5, 'Account/Partnership': 4, 'Trust&Safety': 2, 'Sales/BD': 2 } },
-  sources: [
-    ['smartrecruiters', 'Evolution', '11-23 08:31', 64, 1], ['greenhouse', 'GoCardless', '11-23 08:31', 41, 0], ['lever_eu', 'SEB', '11-23 08:31', 23, 0],
-    ['teamtailor', 'Mintos', '11-23 08:31', 12, 0], ['workable', 'Clear Junction', '11-23 08:31', 7, 0], ['rss', 'DOU · fraud', '11-23 08:31', 10, 1],
-    ['rss', 'DOU · Account Manager', '11-23 08:31', 40, 0], ['rss', 'Djinni · всё свежее', '11-23 08:31', 100, 2], ['gmail', 'LinkedIn (письма)', '11-23 08:32', 6, 1], ['gmail', 'cv.lv (письма)', '11-23 08:32', 4, 1]
-  ].map(([type, name, last, found, added], i) => ({ row: i + 2, on: true, type, name, last: '2026-' + last, found, added, error: '' }))
-    .concat([{ row: 20, on: true, type: 'workable', name: 'MADFIN', last: '2026-11-23 08:31', found: 0, added: 0, error: 'HTTP 404' }, { row: 21, on: false, type: 'gmail', name: 'Djinni (письма)', last: '', found: '', added: '', error: '' }])
+const CATALOG = [{"n": "Жим гантелей на наклонной скамье 30°", "g": "chest", "p": "incline", "t": "heavy", "f": "верх груди, свободная траектория", "e": ["chest", 0.35], "c": "Лопатки сведены и прижаты к скамье. Опускай до растяжения груди, локти под 45–60° к корпусу, не разводи в стороны.", "v": "https://www.youtube.com/watch?v=xwtaHancCQc"}, {"n": "Жим штанги на наклонной скамье 30°", "g": "chest", "p": "incline", "t": "heavy", "f": "верх груди, можно взять больше вес", "e": ["chest", 0.85], "c": "Лопатки сведены, гриф опускай к верху груди, локти под 45–60°. Без отбива.", "v": "https://www.youtube.com/results?search_query=%D0%96%D0%B8%D0%BC%20%D1%88%D1%82%D0%B0%D0%BD%D0%B3%D0%B8%20%D0%BD%D0%B0%20%D0%BD%D0%B0%D0%BA%D0%BB%D0%BE%D0%BD%D0%BD%D0%BE%D0%B9%20%D1%81%D0%BA%D0%B0%D0%BC%D1%8C%D0%B5%2030%C2%B0%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Жим на наклонной скамье в тренажёре Смита", "g": "chest", "p": "incline", "t": "heavy", "f": "верх груди, стабильная траектория — проще давить", "e": ["chest", 0.8], "c": "Скамья 30°, гриф опускается к верху груди. Лопатки сведены, без моста.", "v": "https://www.youtube.com/results?search_query=%D0%96%D0%B8%D0%BC%20%D0%BD%D0%B0%20%D0%BD%D0%B0%D0%BA%D0%BB%D0%BE%D0%BD%D0%BD%D0%BE%D0%B9%20%D1%81%D0%BA%D0%B0%D0%BC%D1%8C%D0%B5%20%D0%B2%20%D1%82%D1%80%D0%B5%D0%BD%D0%B0%D0%B6%D1%91%D1%80%D0%B5%20%D0%A1%D0%BC%D0%B8%D1%82%D0%B0%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Жим в тренажёре от груди вверх", "g": "chest", "p": "incline", "t": "heavy", "f": "верх груди в тренажёре", "c": "Спина прижата, лопатки сведены. Внизу — растяжение груди, вверху не выпрямляй руки до щелчка.", "v": "https://www.youtube.com/watch?v=ibeKYPkHsK8"}, {"n": "Жим штанги лёжа в тренажёре Смита", "g": "chest", "p": "press", "t": "heavy", "f": "середина груди, стабильно", "e": ["chest", 1.0], "c": "Гриф опускай на низ груди, локти под 45–60°. Без отбива от груди и без моста.", "v": "https://www.youtube.com/watch?v=R0RyxO58XuM"}, {"n": "Жим штанги лёжа", "g": "chest", "p": "press", "t": "heavy", "f": "середина груди, классика", "e": ["chest", 1.0], "c": "Лопатки сведены и прижаты, гриф на низ груди, локти под 45–60°. Нужна страховка или стопоры.", "v": "https://www.youtube.com/results?search_query=%D0%96%D0%B8%D0%BC%20%D1%88%D1%82%D0%B0%D0%BD%D0%B3%D0%B8%20%D0%BB%D1%91%D0%B6%D0%B0%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Жим гантелей на горизонтальной скамье", "g": "chest", "p": "press", "t": "heavy", "f": "середина груди, большая амплитуда", "e": ["chest", 0.4], "c": "Опускай гантели глубоко, до растяжения груди. Вверху не стукай гантели друг о друга.", "v": "https://www.youtube.com/watch?v=odsAnZIk58k"}, {"n": "Жим в рычажном тренажёре", "g": "chest", "p": "press", "t": "comp", "f": "середина груди в тренажёре", "c": "Подстрой сиденье, чтобы ручки были на уровне середины груди. Давишь грудью, плечи не поднимаешь.", "v": "https://www.youtube.com/watch?v=ibeKYPkHsK8"}, {"n": "Жим в тренажёре от груди вперёд", "g": "chest", "p": "press", "t": "comp", "f": "середина груди в тренажёре", "c": "Ручки на уровне середины груди. Медленно назад, мощно вперёд.", "v": "https://www.youtube.com/watch?v=ibeKYPkHsK8"}, {"n": "Отжимания от пола", "g": "chest", "p": "press", "t": "bw", "f": "середина груди, без оборудования", "bw": 1, "c": "Ладони чуть шире плеч, корпус прямой как доска. Грудь почти касается пола. Легко — ноги на скамью.", "v": "https://www.youtube.com/results?search_query=%D0%9E%D1%82%D0%B6%D0%B8%D0%BC%D0%B0%D0%BD%D0%B8%D1%8F%20%D0%BE%D1%82%20%D0%BF%D0%BE%D0%BB%D0%B0%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Отжимания на брусьях (грудной вариант)", "g": "chest", "p": "dip", "t": "bw", "f": "низ груди + трицепс", "bw": 1, "c": "Наклони корпус вперёд, локти в стороны. Опускайся до лёгкого растяжения груди, плечи не задирай.", "v": "https://www.youtube.com/results?search_query=%D0%9E%D1%82%D0%B6%D0%B8%D0%BC%D0%B0%D0%BD%D0%B8%D1%8F%20%D0%BD%D0%B0%20%D0%B1%D1%80%D1%83%D1%81%D1%8C%D1%8F%D1%85%20%28%D0%B3%D1%80%D1%83%D0%B4%D0%BD%D0%BE%D0%B9%20%D0%B2%D0%B0%D1%80%D0%B8%D0%B0%D0%BD%D1%82%29%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Сведение рук в тренажёре (бабочка)", "g": "chest", "p": "fly", "t": "iso", "f": "изоляция груди", "c": "Локти чуть согнуты и на уровне плеч. В конце сожми грудь на секунду, назад — до растяжения.", "v": "https://www.youtube.com/watch?v=A9dZr9RxwwY"}, {"n": "Разведение гантелей на наклонной скамье 30°", "g": "chest", "p": "fly", "t": "iso", "f": "растяжение верха груди", "c": "Вес умеренный. Опускай широко до сильного растяжения груди, локти слегка согнуты и не меняют угол.", "v": "https://www.youtube.com/watch?v=QaJcczm4uZU"}, {"n": "Разведение гантелей лёжа на горизонтальной скамье", "g": "chest", "p": "fly", "t": "iso", "f": "растяжение середины груди", "c": "Локти чуть согнуты и зафиксированы. Опускай до растяжения, сводишь грудью, гантели не стукай.", "v": "https://www.youtube.com/results?search_query=%D0%A0%D0%B0%D0%B7%D0%B2%D0%B5%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%B3%D0%B0%D0%BD%D1%82%D0%B5%D0%BB%D0%B5%D0%B9%20%D0%BB%D1%91%D0%B6%D0%B0%20%D0%BD%D0%B0%20%D0%B3%D0%BE%D1%80%D0%B8%D0%B7%D0%BE%D0%BD%D1%82%D0%B0%D0%BB%D1%8C%D0%BD%D0%BE%D0%B9%20%D1%81%D0%BA%D0%B0%D0%BC%D1%8C%D0%B5%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Сведение рук в кроссовере", "g": "chest", "p": "fly", "t": "iso", "f": "изоляция груди, натяжение по всей амплитуде", "c": "Шаг вперёд, корпус чуть наклонён. Сводишь руки дугой до уровня груди, назад медленно.", "v": "https://www.youtube.com/results?search_query=%D0%A1%D0%B2%D0%B5%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5%20%D1%80%D1%83%D0%BA%20%D0%B2%20%D0%BA%D1%80%D0%BE%D1%81%D1%81%D0%BE%D0%B2%D0%B5%D1%80%D0%B5%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Вертикальная тяга широким хватом к груди", "g": "back", "p": "vpull", "t": "heavy", "f": "ширина спины", "c": "Тяни локтями вниз к бокам, грудь навстречу грифу. Вверху — полное растяжение спины.", "v": "https://www.youtube.com/watch?v=98DtjucqpT4"}, {"n": "Вертикальная тяга параллельным узким хватом", "g": "back", "p": "vpull", "t": "heavy", "f": "ширина + низ широчайших", "c": "Грудь вверх, локти вниз вдоль корпуса. Вверху дай широчайшим растянуться.", "v": "https://www.youtube.com/watch?v=XTFvTcB4jvo"}, {"n": "Вертикальная тяга обратным хватом", "g": "back", "p": "vpull", "t": "heavy", "f": "широчайшие + бицепс", "c": "Хват на ширине плеч ладонями к себе. Тяни к верху груди локтями вниз, без раскачки.", "v": "https://www.youtube.com/results?search_query=%D0%92%D0%B5%D1%80%D1%82%D0%B8%D0%BA%D0%B0%D0%BB%D1%8C%D0%BD%D0%B0%D1%8F%20%D1%82%D1%8F%D0%B3%D0%B0%20%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D0%BD%D1%8B%D0%BC%20%D1%85%D0%B2%D0%B0%D1%82%D0%BE%D0%BC%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Подтягивания (можно в гравитроне)", "g": "back", "p": "vpull", "t": "bw", "f": "ширина спины, свой вес", "bw": 1, "c": "Хват чуть шире плеч. Подбородок над перекладиной, вниз до прямых рук. Тяжело — гравитрон.", "v": "https://www.youtube.com/results?search_query=%D0%9F%D0%BE%D0%B4%D1%82%D1%8F%D0%B3%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F%20%28%D0%BC%D0%BE%D0%B6%D0%BD%D0%BE%20%D0%B2%20%D0%B3%D1%80%D0%B0%D0%B2%D0%B8%D1%82%D1%80%D0%BE%D0%BD%D0%B5%29%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Тяга в рычажном тренажёре сверху", "g": "back", "p": "vpull", "t": "heavy", "f": "ширина спины в тренажёре", "c": "Грудь к упору, тяни локтями вниз к бокам. Вверху — полное растяжение.", "v": "https://www.youtube.com/results?search_query=%D0%A2%D1%8F%D0%B3%D0%B0%20%D0%B2%20%D1%80%D1%8B%D1%87%D0%B0%D0%B6%D0%BD%D0%BE%D0%BC%20%D1%82%D1%80%D0%B5%D0%BD%D0%B0%D0%B6%D1%91%D1%80%D0%B5%20%D1%81%D0%B2%D0%B5%D1%80%D1%85%D1%83%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Тяга Т-грифа с опорой узким хватом", "g": "back", "p": "row", "t": "heavy", "f": "толщина спины, середина", "c": "Грудь прижата к опоре всё время. Тяни локтями назад, вверху сведи лопатки на секунду.", "v": "https://www.youtube.com/watch?v=xgKjVpE9Tnc"}, {"n": "Тяга гантелей двумя руками на наклонной скамье", "g": "back", "p": "row", "t": "heavy", "f": "толщина спины, без нагрузки на поясницу", "e": ["row", 0.4], "c": "Лёжа грудью на скамье ~30°. Тяни локтями к поясу, без рывка.", "v": "https://www.youtube.com/watch?v=fgyKfNzjqxg"}, {"n": "Тяга гантели одной рукой в наклоне", "g": "back", "p": "row", "t": "heavy", "f": "толщина спины, каждая сторона отдельно", "e": ["row", 0.5], "c": "Колено и рука на скамье, спина ровная. Тяни гантель к поясу локтем назад, не крути корпус.", "v": "https://www.youtube.com/results?search_query=%D0%A2%D1%8F%D0%B3%D0%B0%20%D0%B3%D0%B0%D0%BD%D1%82%D0%B5%D0%BB%D0%B8%20%D0%BE%D0%B4%D0%BD%D0%BE%D0%B9%20%D1%80%D1%83%D0%BA%D0%BE%D0%B9%20%D0%B2%20%D0%BD%D0%B0%D0%BA%D0%BB%D0%BE%D0%BD%D0%B5%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Тяга штанги в наклоне", "g": "back", "p": "row", "t": "heavy", "f": "толщина спины, тяжёлая база", "e": ["row", 1.0], "c": "Наклон ~45°, спина ровная. Тяни гриф к низу живота, лопатки сводишь. Без рывков.", "v": "https://www.youtube.com/results?search_query=%D0%A2%D1%8F%D0%B3%D0%B0%20%D1%88%D1%82%D0%B0%D0%BD%D0%B3%D0%B8%20%D0%B2%20%D0%BD%D0%B0%D0%BA%D0%BB%D0%BE%D0%BD%D0%B5%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Горизонтальная тяга блока широким хватом", "g": "back", "p": "row", "t": "comp", "f": "верх спины + задняя дельта", "c": "Локти в стороны — работает верх спины и задняя дельта. Корпус не раскачивай.", "v": "https://www.youtube.com/watch?v=1NNNrPc4GlM"}, {"n": "Горизонтальная тяга блока узким хватом", "g": "back", "p": "row", "t": "comp", "f": "середина спины", "c": "Тяни к низу живота, сводя лопатки. Вперёд — до растяжения, но спина ровная.", "v": "https://www.youtube.com/watch?v=eLq8RGaHtJE"}, {"n": "Тяга в рычажном тренажёре к поясу", "g": "back", "p": "row", "t": "comp", "f": "толщина спины в тренажёре", "c": "Грудь в упор, тяни ручки к поясу, в конце сведи лопатки на секунду.", "v": "https://www.youtube.com/results?search_query=%D0%A2%D1%8F%D0%B3%D0%B0%20%D0%B2%20%D1%80%D1%8B%D1%87%D0%B0%D0%B6%D0%BD%D0%BE%D0%BC%20%D1%82%D1%80%D0%B5%D0%BD%D0%B0%D0%B6%D1%91%D1%80%D0%B5%20%D0%BA%20%D0%BF%D0%BE%D1%8F%D1%81%D1%83%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Пуловер на блоке с верёвкой стоя", "g": "back", "p": "pullover", "t": "iso", "f": "изоляция широчайших", "c": "Руки почти прямые, тянешь широчайшими дугой к бёдрам. Вверху — растяжение.", "v": "https://www.youtube.com/watch?v=AJc-oynbspA"}, {"n": "Пуловер на блоке с прямой ручкой стоя", "g": "back", "p": "pullover", "t": "iso", "f": "изоляция широчайших", "c": "Руки почти прямые, без помощи трицепса. Чувствуешь широчайшие.", "v": "https://www.youtube.com/watch?v=AJc-oynbspA"}, {"n": "Пуловер с гантелью лёжа", "g": "back", "p": "pullover", "t": "iso", "f": "растяжение широчайших", "c": "Лёжа поперёк или вдоль скамьи, локти чуть согнуты. Гантель за голову до растяжения, назад над грудью.", "v": "https://www.youtube.com/results?search_query=%D0%9F%D1%83%D0%BB%D0%BE%D0%B2%D0%B5%D1%80%20%D1%81%20%D0%B3%D0%B0%D0%BD%D1%82%D0%B5%D0%BB%D1%8C%D1%8E%20%D0%BB%D1%91%D0%B6%D0%B0%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Жим гантелей сидя", "g": "front", "p": "ohp", "t": "heavy", "f": "передняя и средняя дельта", "e": ["ohp", 0.38], "c": "Спинка почти вертикальная. Гантели опускай до уровня ушей, локти чуть вперёд от корпуса.", "v": "https://www.youtube.com/watch?v=uaClhQqTGh4"}, {"n": "Жим штанги сидя в тренажёре Смита", "g": "front", "p": "ohp", "t": "heavy", "f": "дельты, стабильная траектория", "e": ["ohp", 1.0], "c": "Спинка почти вертикально, гриф опускай до подбородка. Локти чуть впереди грифа.", "v": "https://www.youtube.com/results?search_query=%D0%96%D0%B8%D0%BC%20%D1%88%D1%82%D0%B0%D0%BD%D0%B3%D0%B8%20%D1%81%D0%B8%D0%B4%D1%8F%20%D0%B2%20%D1%82%D1%80%D0%B5%D0%BD%D0%B0%D0%B6%D1%91%D1%80%D0%B5%20%D0%A1%D0%BC%D0%B8%D1%82%D0%B0%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Жим в тренажёре для плеч сидя", "g": "front", "p": "ohp", "t": "comp", "f": "дельты в тренажёре", "c": "Ручки на уровне плеч, выжимай вверх без замка в локтях. Поясница прижата.", "v": "https://www.youtube.com/results?search_query=%D0%96%D0%B8%D0%BC%20%D0%B2%20%D1%82%D1%80%D0%B5%D0%BD%D0%B0%D0%B6%D1%91%D1%80%D0%B5%20%D0%B4%D0%BB%D1%8F%20%D0%BF%D0%BB%D0%B5%D1%87%20%D1%81%D0%B8%D0%B4%D1%8F%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Жим Арнольда сидя", "g": "front", "p": "ohp", "t": "comp", "f": "дельты, больше передней", "e": ["ohp", 0.33], "c": "Внизу ладони к себе, по пути вверх разворачиваешь их вперёд. Медленно, без рывков.", "v": "https://www.youtube.com/results?search_query=%D0%96%D0%B8%D0%BC%20%D0%90%D1%80%D0%BD%D0%BE%D0%BB%D1%8C%D0%B4%D0%B0%20%D1%81%D0%B8%D0%B4%D1%8F%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Махи гантелями в стороны сидя", "g": "side", "p": "lateral", "t": "iso", "f": "средняя дельта, без читинга", "e": ["lat", 1.0], "c": "Сидя без раскачки. Поднимай до уровня плеч локтями, мизинец чуть выше большого пальца.", "v": "https://www.youtube.com/watch?v=jlz9upE5_hE"}, {"n": "Махи гантелями в стороны стоя", "g": "side", "p": "lateral", "t": "iso", "f": "средняя дельта", "e": ["lat", 1.1], "c": "Лёгкий наклон вперёд. Вес такой, чтобы без читинга. Последний подход — дропсет: −30% и ещё до отказа.", "v": "https://www.youtube.com/watch?v=jlz9upE5_hE"}, {"n": "Махи в стороны в кроссовере одной рукой", "g": "side", "p": "lateral", "t": "iso", "f": "средняя дельта, натяжение внизу", "c": "Блок внизу, тянешь дальней рукой в сторону до уровня плеча. Локоть чуть согнут.", "v": "https://www.youtube.com/results?search_query=%D0%9C%D0%B0%D1%85%D0%B8%20%D0%B2%20%D1%81%D1%82%D0%BE%D1%80%D0%BE%D0%BD%D1%8B%20%D0%B2%20%D0%BA%D1%80%D0%BE%D1%81%D1%81%D0%BE%D0%B2%D0%B5%D1%80%D0%B5%20%D0%BE%D0%B4%D0%BD%D0%BE%D0%B9%20%D1%80%D1%83%D0%BA%D0%BE%D0%B9%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Махи в тренажёре для дельт", "g": "side", "p": "lateral", "t": "iso", "f": "средняя дельта в тренажёре", "c": "Локти в подушки, поднимай до уровня плеч. Вниз медленно.", "v": "https://www.youtube.com/results?search_query=%D0%9C%D0%B0%D1%85%D0%B8%20%D0%B2%20%D1%82%D1%80%D0%B5%D0%BD%D0%B0%D0%B6%D1%91%D1%80%D0%B5%20%D0%B4%D0%BB%D1%8F%20%D0%B4%D0%B5%D0%BB%D1%8C%D1%82%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Тяга каната к подбородку широким хватом", "g": "side", "p": "upright", "t": "comp", "f": "средняя дельта + трапеции", "c": "Канат у нижнего блока, тяни локтями в стороны до уровня груди. Не выше — бережёшь плечи.", "v": "https://www.youtube.com/results?search_query=%D0%A2%D1%8F%D0%B3%D0%B0%20%D0%BA%D0%B0%D0%BD%D0%B0%D1%82%D0%B0%20%D0%BA%20%D0%BF%D0%BE%D0%B4%D0%B1%D0%BE%D1%80%D0%BE%D0%B4%D0%BA%D1%83%20%D1%88%D0%B8%D1%80%D0%BE%D0%BA%D0%B8%D0%BC%20%D1%85%D0%B2%D0%B0%D1%82%D0%BE%D0%BC%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Разведение рук в тренажёре (обратная бабочка)", "g": "rear", "p": "rear", "t": "iso", "f": "задняя дельта", "c": "Грудью к спинке, руки почти прямые. Разводи назад задней дельтой, лопатки не своди.", "v": "https://www.youtube.com/watch?v=riZefHfau5k"}, {"n": "Разведение гантелей в наклоне", "g": "rear", "p": "rear", "t": "iso", "f": "задняя дельта", "c": "Наклон почти параллельно полу, локти чуть согнуты. Разводи в стороны, лопатки не своди.", "v": "https://www.youtube.com/results?search_query=%D0%A0%D0%B0%D0%B7%D0%B2%D0%B5%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%B3%D0%B0%D0%BD%D1%82%D0%B5%D0%BB%D0%B5%D0%B9%20%D0%B2%20%D0%BD%D0%B0%D0%BA%D0%BB%D0%BE%D0%BD%D0%B5%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Тяга каната к лицу (фейспулл)", "g": "rear", "p": "rear", "t": "iso", "f": "задняя дельта + здоровье плеч", "c": "Блок на уровне лица, тяни канат к глазам, локти в стороны и вверх. Пауза в конце.", "v": "https://www.youtube.com/results?search_query=%D0%A2%D1%8F%D0%B3%D0%B0%20%D0%BA%D0%B0%D0%BD%D0%B0%D1%82%D0%B0%20%D0%BA%20%D0%BB%D0%B8%D1%86%D1%83%20%28%D1%84%D0%B5%D0%B9%D1%81%D0%BF%D1%83%D0%BB%D0%BB%29%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Разведение в кроссовере на заднюю дельту", "g": "rear", "p": "rear", "t": "iso", "f": "задняя дельта, натяжение по всей амплитуде", "c": "Тросы крест-накрест, руки разводишь назад на уровне плеч. Без рывков корпусом.", "v": "https://www.youtube.com/results?search_query=%D0%A0%D0%B0%D0%B7%D0%B2%D0%B5%D0%B4%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%B2%20%D0%BA%D1%80%D0%BE%D1%81%D1%81%D0%BE%D0%B2%D0%B5%D1%80%D0%B5%20%D0%BD%D0%B0%20%D0%B7%D0%B0%D0%B4%D0%BD%D1%8E%D1%8E%20%D0%B4%D0%B5%D0%BB%D1%8C%D1%82%D1%83%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Сгибание рук со штангой", "g": "bi", "p": "curl", "t": "isoh", "f": "бицепс, тяжёлая база", "e": ["curl", 1.0], "c": "Локти прижаты к бокам и не уезжают вперёд. Без раскачки корпусом. Вниз — медленно, до прямых рук.", "v": "https://www.youtube.com/watch?v=eaHz087oPYk"}, {"n": "Сгибание рук с EZ-грифом", "g": "bi", "p": "curl", "t": "isoh", "f": "бицепс, легче для запястий", "e": ["curl", 0.95], "c": "Локти прижаты, без раскачки. Вниз медленно до прямых рук.", "v": "https://www.youtube.com/results?search_query=%D0%A1%D0%B3%D0%B8%D0%B1%D0%B0%D0%BD%D0%B8%D0%B5%20%D1%80%D1%83%D0%BA%20%D1%81%20EZ-%D0%B3%D1%80%D0%B8%D1%84%D0%BE%D0%BC%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Сгибание рук с гантелями сидя с разворотом", "g": "bi", "p": "curl", "t": "isoh", "f": "бицепс, полная супинация", "e": ["curl", 0.42], "c": "Сидя спина прижата — так не читингуешь. Разворачивай кисть мизинцем вверх на подъёме.", "v": "https://www.youtube.com/watch?v=3qpebLCt_2c"}, {"n": "Сгибание рук с разворотом стоя", "g": "bi", "p": "curl", "t": "iso", "f": "бицепс", "e": ["curl", 0.42], "c": "Поочерёдно или вместе. Полная амплитуда, без раскачки.", "v": "https://www.youtube.com/watch?v=3qpebLCt_2c"}, {"n": "Сгибание рук на скамье Скотта", "g": "bi", "p": "curl", "t": "isoh", "f": "бицепс в растяжении, без читинга", "e": ["curl", 0.8], "c": "Подмышки на край скамьи. Вниз почти до прямых рук, но не бросай вес.", "v": "https://www.youtube.com/results?search_query=%D0%A1%D0%B3%D0%B8%D0%B1%D0%B0%D0%BD%D0%B8%D0%B5%20%D1%80%D1%83%D0%BA%20%D0%BD%D0%B0%20%D1%81%D0%BA%D0%B0%D0%BC%D1%8C%D0%B5%20%D0%A1%D0%BA%D0%BE%D1%82%D1%82%D0%B0%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Сгибание рук в блоке", "g": "bi", "p": "curl", "t": "iso", "f": "бицепс, постоянное натяжение", "c": "Постоянное натяжение. Вверху пауза и сжатие, вниз медленно.", "v": "https://www.youtube.com/watch?v=dhJ2keTZGI4"}, {"n": "Сгибание рук в тренажёре", "g": "bi", "p": "curl", "t": "iso", "f": "бицепс в тренажёре", "c": "Локти на подушке, ось тренажёра на уровне локтя. Сжимай вверху, вниз медленно.", "v": "https://www.youtube.com/results?search_query=%D0%A1%D0%B3%D0%B8%D0%B1%D0%B0%D0%BD%D0%B8%D0%B5%20%D1%80%D1%83%D0%BA%20%D0%B2%20%D1%82%D1%80%D0%B5%D0%BD%D0%B0%D0%B6%D1%91%D1%80%D0%B5%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Сгибание рук хватом «молот»", "g": "bi", "p": "hammer", "t": "iso", "f": "плечевая мышца + предплечье", "e": ["curl", 0.5], "c": "Ладони смотрят друг на друга. Качает брахиалис — он делает руку визуально толще.", "v": "https://www.youtube.com/watch?v=WsWd1sK6nzY"}, {"n": "Сгибание рук в блоке с верёвкой (молот)", "g": "bi", "p": "hammer", "t": "iso", "f": "плечевая мышца + предплечье", "c": "Локти прижаты, вверху разводи концы каната в стороны.", "v": "https://www.youtube.com/watch?v=OeykixsqpHA"}, {"n": "Французский жим с гантелями лёжа", "g": "tri", "p": "lying", "t": "isoh", "f": "длинная головка трицепса", "e": ["tri", 0.4], "c": "Локти смотрят в потолок и не гуляют. Опускай гантели за голову до растяжения трицепса.", "v": "https://www.youtube.com/watch?v=UhjZOt3w7Uo"}, {"n": "Французский жим с EZ-грифом лёжа", "g": "tri", "p": "lying", "t": "isoh", "f": "длинная головка трицепса", "e": ["tri", 1.0], "c": "Гриф опускай за макушку, локти смотрят в потолок и не разъезжаются.", "v": "https://www.youtube.com/results?search_query=%D0%A4%D1%80%D0%B0%D0%BD%D1%86%D1%83%D0%B7%D1%81%D0%BA%D0%B8%D0%B9%20%D0%B6%D0%B8%D0%BC%20%D1%81%20EZ-%D0%B3%D1%80%D0%B8%D1%84%D0%BE%D0%BC%20%D0%BB%D1%91%D0%B6%D0%B0%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Разгибание рук из-за головы с гантелью сидя", "g": "tri", "p": "overhead", "t": "isoh", "f": "длинная головка в растяжении", "e": ["tri", 0.75], "c": "Локти близко к голове. Внизу — глубокое растяжение трицепса, это главная фишка упражнения.", "v": "https://www.youtube.com/watch?v=7QVHcc_aP5Y"}, {"n": "Разгибание одной руки из-за головы с гантелью сидя", "g": "tri", "p": "overhead", "t": "iso", "f": "длинная головка, каждая рука отдельно", "e": ["tri", 0.35], "c": "Свободной рукой придерживай локоть рабочей. Глубоко вниз, вверх без щелчка.", "v": "https://www.youtube.com/watch?v=G7TbiM0arjQ"}, {"n": "Разгибание рук из-за головы на блоке с верёвкой", "g": "tri", "p": "overhead", "t": "iso", "f": "длинная головка, натяжение", "c": "Спиной к блоку, шаг вперёд. Локти у головы, разгибай вперёд-вверх до прямых рук.", "v": "https://www.youtube.com/results?search_query=%D0%A0%D0%B0%D0%B7%D0%B3%D0%B8%D0%B1%D0%B0%D0%BD%D0%B8%D0%B5%20%D1%80%D1%83%D0%BA%20%D0%B8%D0%B7-%D0%B7%D0%B0%20%D0%B3%D0%BE%D0%BB%D0%BE%D0%B2%D1%8B%20%D0%BD%D0%B0%20%D0%B1%D0%BB%D0%BE%D0%BA%D0%B5%20%D1%81%20%D0%B2%D0%B5%D1%80%D1%91%D0%B2%D0%BA%D0%BE%D0%B9%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Разгибание рук в блоке с верёвкой", "g": "tri", "p": "pushdown", "t": "iso", "f": "латеральная головка", "c": "Локти прижаты к бокам. Внизу разводи концы каната и дожимай.", "v": "https://www.youtube.com/watch?v=7_CV_X-3XRE"}, {"n": "Разгибание рук в блоке (прямая ручка)", "g": "tri", "p": "pushdown", "t": "iso", "f": "латеральная + медиальная головка", "c": "Локти прижаты, работают только предплечья. Без помощи корпусом.", "v": "https://www.youtube.com/watch?v=Kn4h8gY7raQ"}, {"n": "Разгибание рук в тренажёре", "g": "tri", "p": "pushdown", "t": "iso", "f": "трицепс в тренажёре", "c": "Локти на подушке, разгибай до конца и сожми на секунду.", "v": "https://www.youtube.com/results?search_query=%D0%A0%D0%B0%D0%B7%D0%B3%D0%B8%D0%B1%D0%B0%D0%BD%D0%B8%D0%B5%20%D1%80%D1%83%D0%BA%20%D0%B2%20%D1%82%D1%80%D0%B5%D0%BD%D0%B0%D0%B6%D1%91%D1%80%D0%B5%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Жим лёжа узким хватом в тренажёре Смита", "g": "tri", "p": "close", "t": "heavy", "f": "весь трицепс + грудь", "c": "Хват на ширине плеч, локти вдоль корпуса. Гриф к низу груди.", "v": "https://www.youtube.com/results?search_query=%D0%96%D0%B8%D0%BC%20%D0%BB%D1%91%D0%B6%D0%B0%20%D1%83%D0%B7%D0%BA%D0%B8%D0%BC%20%D1%85%D0%B2%D0%B0%D1%82%D0%BE%D0%BC%20%D0%B2%20%D1%82%D1%80%D0%B5%D0%BD%D0%B0%D0%B6%D1%91%D1%80%D0%B5%20%D0%A1%D0%BC%D0%B8%D1%82%D0%B0%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Отжимания на брусьях (трицепсовый вариант)", "g": "tri", "p": "close", "t": "bw", "f": "весь трицепс", "bw": 1, "c": "Корпус вертикально, локти назад. Опускайся до 90° в локтях.", "v": "https://www.youtube.com/results?search_query=%D0%9E%D1%82%D0%B6%D0%B8%D0%BC%D0%B0%D0%BD%D0%B8%D1%8F%20%D0%BD%D0%B0%20%D0%B1%D1%80%D1%83%D1%81%D1%8C%D1%8F%D1%85%20%28%D1%82%D1%80%D0%B8%D1%86%D0%B5%D0%BF%D1%81%D0%BE%D0%B2%D1%8B%D0%B9%20%D0%B2%D0%B0%D1%80%D0%B8%D0%B0%D0%BD%D1%82%29%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Подъём ног в висе на локтях", "g": "abs", "p": "legraise", "t": "abs", "f": "нижняя часть пресса", "bw": 1, "c": "Поднимай колени к груди, подкручивая таз. Вниз медленно, без раскачки.", "v": "https://www.youtube.com/watch?v=2dAvqufnNXU"}, {"n": "Подъём ног в висе на перекладине", "g": "abs", "p": "legraise", "t": "abs", "f": "низ пресса, тяжелее", "bw": 1, "c": "Вис на прямых руках, без раскачки. Поднимай таз, а не просто ноги.", "v": "https://www.youtube.com/results?search_query=%D0%9F%D0%BE%D0%B4%D1%8A%D1%91%D0%BC%20%D0%BD%D0%BE%D0%B3%20%D0%B2%20%D0%B2%D0%B8%D1%81%D0%B5%20%D0%BD%D0%B0%20%D0%BF%D0%B5%D1%80%D0%B5%D0%BA%D0%BB%D0%B0%D0%B4%D0%B8%D0%BD%D0%B5%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Подъём ног лёжа на скамье", "g": "abs", "p": "legraise", "t": "abs", "f": "низ пресса, полегче", "bw": 1, "c": "Поясница прижата. Ноги вверх, таз чуть отрывается. Вниз медленно, ноги пол не касаются.", "v": "https://www.youtube.com/results?search_query=%D0%9F%D0%BE%D0%B4%D1%8A%D1%91%D0%BC%20%D0%BD%D0%BE%D0%B3%20%D0%BB%D1%91%D0%B6%D0%B0%20%D0%BD%D0%B0%20%D1%81%D0%BA%D0%B0%D0%BC%D1%8C%D0%B5%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Обратные скручивания на наклонной скамье", "g": "abs", "p": "legraise", "t": "abs", "f": "низ пресса", "bw": 1, "c": "Голова вверху скамьи, держись руками. Подкручивай таз к груди.", "v": "https://www.youtube.com/results?search_query=%D0%9E%D0%B1%D1%80%D0%B0%D1%82%D0%BD%D1%8B%D0%B5%20%D1%81%D0%BA%D1%80%D1%83%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F%20%D0%BD%D0%B0%20%D0%BD%D0%B0%D0%BA%D0%BB%D0%BE%D0%BD%D0%BD%D0%BE%D0%B9%20%D1%81%D0%BA%D0%B0%D0%BC%D1%8C%D0%B5%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Скручивание лёжа на наклонной скамье", "g": "abs", "p": "crunch", "t": "abs", "f": "верх пресса", "bw": 1, "c": "Скручивайся, а не садись: поясница прижата, подбородок к груди. Выдох на подъёме.", "v": "https://www.youtube.com/watch?v=4DbFWZs118A"}, {"n": "Скручивания на блоке стоя на коленях («молитва»)", "g": "abs", "p": "crunch", "t": "abs", "f": "пресс с весом", "c": "Канат у головы, скручивайся рёбрами к тазу, бёдра не двигаются.", "v": "https://www.youtube.com/results?search_query=%D0%A1%D0%BA%D1%80%D1%83%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F%20%D0%BD%D0%B0%20%D0%B1%D0%BB%D0%BE%D0%BA%D0%B5%20%D1%81%D1%82%D0%BE%D1%8F%20%D0%BD%D0%B0%20%D0%BA%D0%BE%D0%BB%D0%B5%D0%BD%D1%8F%D1%85%20%28%C2%AB%D0%BC%D0%BE%D0%BB%D0%B8%D1%82%D0%B2%D0%B0%C2%BB%29%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Скручивания в тренажёре", "g": "abs", "p": "crunch", "t": "abs", "f": "пресс с весом", "c": "Скручивайся пресс-ом, а не руками. Пауза внизу.", "v": "https://www.youtube.com/results?search_query=%D0%A1%D0%BA%D1%80%D1%83%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F%20%D0%B2%20%D1%82%D1%80%D0%B5%D0%BD%D0%B0%D0%B6%D1%91%D1%80%D0%B5%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}, {"n": "Скручивания на фитболе", "g": "abs", "p": "crunch", "t": "abs", "f": "пресс, большая амплитуда", "bw": 1, "c": "Поясница на мяче. Скручивайся вверх, вниз до лёгкого растяжения.", "v": "https://www.youtube.com/results?search_query=%D0%A1%D0%BA%D1%80%D1%83%D1%87%D0%B8%D0%B2%D0%B0%D0%BD%D0%B8%D1%8F%20%D0%BD%D0%B0%20%D1%84%D0%B8%D1%82%D0%B1%D0%BE%D0%BB%D0%B5%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0"}];
+const CAT = {}; CATALOG.forEach(x => { CAT[x.n] = x; });
+const GROUPS = { chest: 'Грудь', back: 'Спина', front: 'Плечи: жимы', side: 'Плечи: средняя дельта', rear: 'Плечи: задняя дельта', bi: 'Бицепс', tri: 'Трицепс', abs: 'Пресс' };
+// движения, которые частично нагружают ту же мышцу (замена «на крайний случай»)
+const PARTIAL = { incline: ['ohp'], ohp: ['incline', 'lateral', 'upright'], rear: ['row'], row: ['rear'], press: ['close', 'dip'], dip: ['close', 'press'], close: ['dip', 'press'] };
+// схема по умолчанию, если заменили упражнение на другое по типу
+const TYPES = {
+  heavy: { lo: 6, hi: 10, r: '2,30 мин' }, comp: { lo: 8, hi: 12, r: '2 мин' }, isoh: { lo: 8, hi: 12, r: '2 мин' },
+  iso: { lo: 12, hi: 15, r: '1,15 мин' }, abs: { lo: 12, hi: 15, r: '1 мин' }, bw: { lo: 8, hi: 15, r: '2 мин' }
 };
 
-load();
+/** «Разм. 2 подх. Раб. 3×6–10» → {sets:3, low:6, high:10} */
+function repRange_(s) {
+  const m = String(s).match(/(\d+)\s*[×xх]\s*(\d+)(?:\s*[–-]\s*(\d+))?/);
+  if (!m) return { sets: 3, low: 8, high: 12 };
+  return { sets: Number(m[1]), low: Number(m[2]), high: Number(m[3] || m[2]) };
+}
+function step_(w) { return w < 10 ? 1 : w < 30 ? 2 : 2.5; }
+function roundW_(w) { return Math.round(w * 2) / 2; }
+function toStep_(w) { const st = step_(w); return Math.max(st, Math.round(w / st) * st); }
+const sum_ = (a) => a.reduce((x, y) => x + y, 0);
+const fw_ = (w) => String(w).replace('.', ',');
+const isBw_ = (ex) => !!(ex && (ex.bw || (CAT[ex.n] && CAT[ex.n].bw)));
+
+/** Подходы записи: новые записи хранят sets [{w, r}], старые — w + reps. */
+function setsOf_(h) {
+  if (h && h.sets && h.sets.length) return h.sets;
+  return ((h && h.reps) || []).map(r => ({ w: h.w == null ? null : h.w, r }));
+}
+/** Рабочий вес: на котором сделано больше всего подходов (при равенстве — больший). */
+function workW_(sets) {
+  const cnt = {};
+  sets.forEach(s => { if (s.w != null) cnt[s.w] = (cnt[s.w] || 0) + 1; });
+  const ws = Object.keys(cnt).map(Number);
+  if (!ws.length) return null;
+  ws.sort((a, b) => cnt[b] - cnt[a] || b - a);
+  return ws[0];
+}
+/** «24 кг × 10, 9, 8» или «24×10, 24×9, 20×8», если вес менялся. */
+function setsText_(sets) {
+  if (!sets || !sets.length) return '—';
+  if (sets.every(s => s.w === sets[0].w)) return (sets[0].w != null ? fw_(sets[0].w) + ' кг × ' : '') + sets.map(s => s.r).join(', ');
+  return sets.map(s => (s.w == null ? 'св.в.' : fw_(s.w)) + '×' + s.r).join(', ');
+}
+
+/** Упражнение base заменили на name: та же роль в тренировке, схема пересчитана под тип нового упражнения. */
+function swapEx_(base, name) {
+  if (!name || name === base.n || !CAT[name]) return Object.assign({}, base, { slot: base.slot || base.n });
+  const c = CAT[name], b = CAT[base.n];
+  const rr = repRange_(base.s);
+  let s = base.s, r = base.r, note = '';
+  if (!b || b.t !== c.t) {
+    const T = TYPES[c.t] || TYPES.iso;
+    const warm = String(base.s).match(/Разм\.\s*(\d)/);
+    s = (warm && (c.t === 'heavy' || c.t === 'comp') ? `Разм. ${warm[1]} подх. Раб. ` : '') + `${rr.sets}×${T.lo}–${T.hi}`;
+    r = T.r;
+    note = `Схема пересчитана: было ${rr.sets}×${rr.low}–${rr.high}, стало ${rr.sets}×${T.lo}–${T.hi}`;
+  }
+  return { n: name, s, z: base.z, r, c: c.c || '', v: c.v || '', slot: base.n, swapped: true, bw: !!c.bw, note };
+}
+
+/** Насколько cand заменяет base: 3 — то же движение, 2 — та же мышца, 1 — частично, 0 — не заменит. */
+function altScore_(baseName, candName) {
+  const b = CAT[baseName], c = CAT[candName];
+  if (!b || !c || baseName === candName) return 0;
+  if (b.p === c.p) return 3;
+  if (b.g === c.g) return 2;
+  if ((PARTIAL[b.p] || []).includes(c.p)) return 1;
+  return 0;
+}
+function altWhy_(baseName, candName, score) {
+  const b = CAT[baseName], c = CAT[candName];
+  if (score === 3) return 'То же движение: ' + c.f;
+  if (score === 2) return 'Та же мышца, другой угол: ' + c.f;
+  if (score === 1) return `Частично: ${c.f}. ${GROUPS[b.g]} получит меньше нагрузки`;
+  return '';
+}
+/** Чем можно заменить: [{n, score, why}], лучшие сверху. */
+function altsFor_(baseName) {
+  return CATALOG.map(c => ({ n: c.n, score: altScore_(baseName, c.n) }))
+    .filter(x => x.score > 0)
+    .map(x => Object.assign(x, { why: altWhy_(baseName, x.n, x.score) }))
+    .sort((x, y) => y.score - x.score);
+}
+/** Какие группы мышц заменой не закрыть. */
+function noGroupsFor_(baseName) {
+  const b = CAT[baseName]; if (!b) return [];
+  const ok = new Set(CATALOG.filter(c => altScore_(baseName, c.n) > 0).map(c => c.g)); ok.add(b.g);
+  return Object.keys(GROUPS).filter(g => !ok.has(g)).map(g => GROUPS[g]);
+}
+
+/** Прикидка веса для нового упражнения по весу в заменённом (только где это честно сравнимо: свободные веса и Смит). */
+function estimateW_(fromName, fromW, toName) {
+  const a = CAT[fromName], b = CAT[toName];
+  if (!a || !b || !a.e || !b.e || a.e[0] !== b.e[0] || !(fromW > 0)) return null;
+  return toStep_(fromW * b.e[1] / a.e[1]);
+}
+/** Для заменённого упражнения без своей истории: прикидка от последнего веса в исходном. H: имя → [{w}]. */
+function estFor_(ex, H) {
+  if (!ex.swapped) return null;
+  const h = ((H || {})[ex.slot] || []).filter(x => x.w != null);
+  if (!h.length) return null;
+  const fromW = h[h.length - 1].w;
+  const w = estimateW_(ex.slot, fromW, ex.n);
+  return w ? { w, fromW, from: ex.slot } : null;
+}
+
+/**
+ * Совет на следующий раз по двойной прогрессии:
+ * закрыл верх диапазона во всех рабочих подходах → вес вверх;
+ * две тренировки подряд ниже низа диапазона → вес вниз;
+ * 3 тренировки без роста (тот же вес, повторов не больше) → застой;
+ * иначе тот же вес и +1 повтор.
+ * Если вес по ходу сбрасывал — рабочим считается вес, на котором больше подходов,
+ * а подходы на меньшем весе засчитываются как «ещё не сделанные на рабочем».
+ */
+function adviseExercise_(ex, hist, wk, est) {
+  const { sets, low, high } = repRange_(ex.s);
+  const all = (hist || []).map(h => { const S = setsOf_(h); return { S, W: workW_(S) }; }).filter(h => h.S.length);
+  const H = all.filter(h => h.W != null);
+  if (isBw_(ex) && !H.length) {
+    if (!all.length) return { kind: 'new', w: null, goal: `${low}–${high}`, text: `Свой вес: ${sets}×${low}–${high}, ЗДО ${ex.z}` };
+    if (wk && wk.light) return { kind: 'deload', w: null, goal: 'легко', text: 'Разгрузка: 2 подхода, половина обычных повторов' };
+    const R0 = all[all.length - 1].S.map(s => s.r);
+    if (R0.length >= sets && R0.slice(0, sets).every(r => r >= high)) return { kind: 'up', w: null, goal: `${low}+ с весом`, text: `Закрыл ${high} во всех подходах — добавь вес (гантель между стоп) или опускай за 3 секунды` };
+    const g0 = Array.from({ length: sets }, (_, k) => Math.min(high, (R0[k] || low - 1) + 1));
+    return { kind: 'keep', w: null, goal: g0.join(', '), text: `Цель ${g0.join(', ')} повторов` };
+  }
+  if (!H.length) {
+    if (est && est.w) return { kind: 'est', w: est.w, goal: `${low}–${high}`, text: `Прикидка ~${fw_(est.w)} кг (от твоих ${fw_(est.fromW)} кг в «${est.from}»). Первый подход проверочный, цель ${low}–${high}` };
+    return { kind: 'new', w: null, goal: `${high} повторов`, text: `Подбери вес, с которым делаешь ${low}–${high} повторов с ЗДО ${ex.z}` };
+  }
+  const atW = (h) => h.S.filter(s => s.w != null && s.w >= h.W).map(s => s.r);
+  const last = H[H.length - 1];
+  const W = last.W, R = atW(last).slice(0, sets);
+  const dropped = last.S.length - atW(last).length;
+  if (wk && wk.light) { const w = toStep_(W * 0.6); return { kind: 'deload', w, goal: `${low}–${high} легко`, text: `Разгрузка: ~${fw_(w)} кг, 2 подхода без напряга` }; }
+  const last3 = H.slice(-3);
+  const stall = last3.length === 3 && last3.every(h => h.W === last3[0].W) && sum_(atW(last3[2])) <= sum_(atW(last3[0]));
+  const doneTop = R.length >= sets && R.every(r => r >= high);
+  const below = R.length > 0 && Math.min(...R) < low;
+  const prev = H[H.length - 2];
+  const pR = prev ? atW(prev).slice(0, sets) : [];
+  const prevBelow = prev && prev.W === W && pR.length && Math.min(...pR) < low;
+  if (doneTop) { const w = roundW_(W + step_(W)); return { kind: 'up', w, goal: `${low}+ в каждом подходе`, text: `Бери ${fw_(w)} кг (+${fw_(w - W)}), цель ${low}+ в каждом подходе`, stall: false }; }
+  if (stall) { const w = toStep_(W * 0.9); return { kind: 'stall', w, goal: `${high} в каждом`, stall: true, text: `Застой 3 тренировки на ${fw_(W)} кг. Сбавь до ${fw_(w)} кг, сделай ${sets}×${high} и снова разгоняйся. Или поменяй хват/угол` }; }
+  if (below && prevBelow) { const w = toStep_(W * 0.9); return { kind: 'down', w, goal: `${low}–${high}`, text: `Две тренировки ниже ${low} повторов — сбавь до ${fw_(w)} кг и набери ${low}–${high}` }; }
+  const goalReps = Array.from({ length: sets }, (_, k) => R[k] != null ? Math.min(high, R[k] + 1) : low);
+  const all3 = R.length < sets || dropped > 0;
+  return { kind: 'keep', w: W, goal: goalReps.join(', '),
+    text: all3 ? `Оставь ${fw_(W)} кг и сделай на нём все ${sets} подхода, цель ${goalReps.join(', ')}` : `Оставь ${fw_(W)} кг, цель ${goalReps.join(', ')} повторов` };
+}
+
+const FOOD = PLAN.food, TARGET = PLAN.target;
+
+// ---------- Telegram + API ----------
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+const INIT = (tg && tg.initData) || '';
+const API = new URLSearchParams(location.search).get('api') || '';
+const ONLINE = !!(API && INIT);
+if (tg) { try { tg.ready(); tg.expand(); if (tg.colorScheme) document.documentElement.dataset.theme = tg.colorScheme; } catch (e) {} }
+const buzz = (t) => { try { if (tg && tg.HapticFeedback) t === 'ok' ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.impactOccurred('light'); else if (navigator.vibrate) navigator.vibrate(t === 'ok' ? [60, 40, 60] : 15); } catch (e) {} };
+async function call(params, keepalive) {
+  const q = new URLSearchParams({ ...params, init: INIT });
+  const r = await fetch(API + (API.includes('?') ? '&' : '?') + q.toString(), keepalive ? { keepalive: true } : undefined);
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'error');
+  return j;
+}
+function setSync(state, text) { const s = $('#sync'); s.className = 'sync ' + state; s.querySelector('span').textContent = text; }
+
+const $ = s => document.querySelector(s);
+const fmt = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
+const ymdOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const todayKey = ymdOf(new Date());
+const suggestedFor = ymd => { const [y, m, d] = ymd.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5) % 2 === 0 ? 'rice' : 'buck'; };
+const suggested = suggestedFor(todayKey);
+function load(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
+function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+let st = load('day-' + todayKey, { date: todayKey, day: suggested, meals: {}, supps: {}, water: 0 });
+delete st.extras;
+let extras = load('extras-' + todayKey, []);   // еда вне плана — живёт на сервере, тут только копия
+const SLOT = { b: 'Завтрак', l: 'Обед', d: 'Ужин', x: 'Перекус' };
+const replacedSet = () => new Set(extras.map(e => e.slot).filter(x => x !== 'x'));
+const sumX = L => L.reduce((m, e) => { for (const x in m) m[x] += Number(e[x]) || 0; return m; }, { p: 0, f: 0, c: 0, k: 0 });
+const mline = m => `Б ${Math.round(m.p)} / Ж ${Math.round(m.f)} / У ${Math.round(m.c)} · ${Math.round(m.k)} ккал`;
+function setExtras(L) { extras = L || []; store('extras-' + todayKey, extras); }
+let plan = load('plan', { rice: 4, buck: 3 });
+let srv = load('srv', { gymNext: 0, last: {}, history: [], weights: [], verdict: '', lifts: {}, targets: {}, todayLog: {}, doneToday: null, swaps: {} });
+if (srv.doneToday && srv.doneDate !== todayKey) srv.doneToday = null;   // вчерашний итог не показываем
+
+// Отметки сохраняем сразу: если закрыть приложение через секунду после «Съел», запись всё равно уйдёт.
+// Пока сервер не подтвердил — день помечен _dirty, и при следующем открытии локальные отметки главнее.
+let saveTimer = null, savePending = false;
+function saveDay(now) {
+  st._dirty = true; store('day-' + todayKey, st);
+  if (!ONLINE) return;
+  clearTimeout(saveTimer); savePending = true;
+  setSync('', 'сохраняю…');
+  saveTimer = setTimeout(() => pushDay(false), now ? 0 : 600);
+}
+function pushDay(keep) {
+  clearTimeout(saveTimer);
+  if (!savePending || !ONLINE) return;
+  savePending = false;
+  const snap = JSON.stringify(st);
+  call({ api: 'day', data: snap }, keep).then(() => {
+    if (JSON.stringify(st) === snap) { st._dirty = false; store('day-' + todayKey, st); }
+    setSync('ok', 'в таблице');
+  }).catch(() => { savePending = true; setSync('err', 'не сохранилось'); });
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pushDay(true); });
+window.addEventListener('pagehide', () => pushDay(true));
+
+// ---------- tabs ----------
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+function showTab(t) {
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+  document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + t));
+  if (['food', 'gym', 'weight'].includes(t)) { try { history.replaceState(null, '', location.search + '#' + t); } catch (e) {} }
+  window.scrollTo(0, 0); buzz('tap');
+}
+
+// ---------- FOOD ----------
+const NOTE = {
+  egg: g => `${Math.round(g / 50)} шт`,
+  rice: g => g === 125 ? '1 пакетик, сухой' : g === 62.5 ? '½ пакетика, сухой' : `${g / 125} пакетика`,
+  buck: g => g === 100 ? '1 пакетик, сухой' : `${g / 100} пакетика`,
+  prot: g => g === 30 ? '1 мерная ложка' : g === 15 ? '½ мерной ложки' : '',
+  banana: g => `${Math.max(1, Math.round(g / 110))} шт`,
+  papr: g => g >= 200 ? '≈ 1 крупная' : '≈ ½ крупной',
+  oil: () => 'взвесь на весах'
+};
+function macros(items) { const m = { p: 0, f: 0, c: 0, k: 0 }; items.forEach(([k, g]) => { const F = FOOD[k]; for (const x in m) m[x] += F[x] * g / 100; }); return m; }
+const meals = () => PLAN.days[st.day].meals;
+
+function renderFoodHeader() {
+  $('#today').textContent = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#sw-rice').setAttribute('aria-pressed', st.day === 'rice');
+  $('#sw-buck').setAttribute('aria-pressed', st.day === 'buck');
+  $('#hint').textContent = st.day === suggested ? 'По очереди сегодня как раз этот день 👌' : 'По очереди сегодня был бы ' + (suggested === 'rice' ? 'рисовый' : 'гречневый') + ', но ты рулишь';
+}
+function xItem(e) {
+  return `<span>${esc(e.txt)}<small>${e.time ? e.time + ' · ' : ''}${mline(e)}</small></span><button class="xdel" data-id="${esc(e.id)}" aria-label="Удалить запись">🗑</button>`;
+}
+function renderMeals() {
+  const box = $('#meals'); box.innerHTML = '';
+  const rep = replacedSet();
+  meals().forEach(meal => {
+    const m = macros(meal.items), done = !!st.meals[meal.id], repl = rep.has(meal.id);
+    const mine = extras.filter(e => e.slot === meal.id);
+    const el = document.createElement('article');
+    el.className = 'meal' + (done || repl ? ' done' : '') + (repl ? ' repl' : ''); el.style.setProperty('--c', 'var(' + meal.col + ')');
+    el.innerHTML = `
+      <div class="meal-head"><div><h3>${meal.t}</h3><div class="when">${meal.w}</div></div><span class="em" aria-hidden="true">${repl ? '🔄' : done ? '✅' : '⏳'}</span></div>
+      ${repl ? `<div class="repl-box"><b>Ел другое · ${mline(sumX(mine))}</b>${mine.map(e => `<div class="xe">${xItem(e)}</div>`).join('')}</div>` : ''}
+      <div class="chips num"><span class="chip p">Б ${fmt(m.p)}</span><span class="chip f">Ж ${fmt(m.f)}</span><span class="chip c">У ${fmt(m.c)}</span><span class="chip k">${Math.round(m.k)} ккал</span></div>
+      <ul class="items">${meal.items.map(([k, g, box], j) => `${box && box !== (meal.items[j - 1] || [])[2] ? `<li class="box-h">${box}</li>` : ''}<li><span class="em" aria-hidden="true">${FOOD[k].e}</span><span class="what">${FOOD[k].n}${NOTE[k] ? `<small>${NOTE[k](g)}</small>` : ''}</span><span class="g num">${fmt(g)}<small> г</small></span></li>`).join('')}</ul>
+      ${meal.how && !repl ? `<div class="how">${meal.how}</div>` : ''}
+      ${meal.pill ? `<div class="pill">${meal.pill}</div>` : ''}
+      <div class="meal-btns">
+        ${repl ? `<button class="btn other" data-act="other" style="grid-column:1/-1">✍️ Добавить ещё к ${meal.t.toLowerCase().replace('ужин', 'ужину').replace('обед', 'обеду').replace('завтрак', 'завтраку')}</button>`
+               : `<button class="btn${['--m3', '--m5'].includes(meal.col) ? ' light' : ''}" data-act="eat">${done ? 'Съедено! Отменить' : 'Съел ✓'}</button><button class="btn other" data-act="other" aria-label="Ел другое вместо ${meal.t.toLowerCase()}">✍️ Ел другое</button>`}
+      </div>`;
+    const eat = el.querySelector('[data-act="eat"]');
+    if (eat) eat.addEventListener('click', () => {
+      st.meals[meal.id] = !st.meals[meal.id];
+      if (st.meals[meal.id] && meal.supp) String(meal.supp).split(',').forEach(x => { st.supps[x] = true; });
+      saveDay(true); renderFood();
+      const all = meals().every(x => st.meals[x.id] || replacedSet().has(x.id));
+      buzz(all && st.meals[meal.id] ? 'ok' : 'tap');
+      if (all && st.meals[meal.id]) confetti();
+    });
+    el.querySelector('[data-act="other"]').addEventListener('click', () => openFood(meal.id));
+    el.querySelectorAll('.xdel').forEach(b => b.addEventListener('click', () => delExtra(b.dataset.id)));
+    box.appendChild(el);
+  });
+  const X = extras.filter(e => e.slot === 'x');
+  $('#x-list').innerHTML = X.map(e => `<li>${xItem(e)}</li>`).join('');
+  $('#x-list').querySelectorAll('.xdel').forEach(b => b.addEventListener('click', () => delExtra(b.dataset.id)));
+}
+
+// ----- еда вне плана: окно ввода -----
+let fsSlot = '';
+function openFood(slot) {
+  fsSlot = slot || '';
+  $('#fs-title').textContent = slot && slot !== 'x' ? `Что ел вместо ${{ b: 'завтрака', l: 'обеда', d: 'ужина' }[slot]}?` : 'Что съел?';
+  $('#fs-slots').innerHTML = [['', '🤖 Сам пойму'], ['b', 'Завтрак'], ['l', 'Обед'], ['d', 'Ужин'], ['x', 'Перекус / сверху']]
+    .map(([k, t]) => `<button data-s="${k}" aria-pressed="${k === fsSlot}">${t}</button>`).join('');
+  $('#fs-slots').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { fsSlot = b.dataset.s; $('#fs-slots').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); buzz('tap'); }));
+  $('#fs-form').hidden = false; $('#fs-res').hidden = true; $('#fs-err').hidden = true;
+  $('#fs-go').disabled = false; $('#fs-go').textContent = '🧮 Посчитать и записать';
+  $('#fsheet').hidden = false; setTimeout(() => $('#fs-text').focus(), 50);
+}
+function closeFood() { $('#fsheet').hidden = true; }
+$('#fs-close').addEventListener('click', closeFood);
+$('#fsheet').addEventListener('click', e => { if (e.target.id === 'fsheet') closeFood(); });
+$('#x-add').addEventListener('click', () => openFood(''));
+function applyToday(t) {
+  if (!t) return;
+  setExtras(t.extras || []);
+  if (!st._dirty) { st.meals = t.meals || st.meals; st.supps = t.supps || st.supps; st.water = t.water != null ? t.water : st.water; store('day-' + todayKey, st); }
+}
+$('#fs-go').addEventListener('click', async () => {
+  const text = $('#fs-text').value.trim();
+  const err = $('#fs-err');
+  if (!text) { err.hidden = false; err.textContent = 'Напиши, что съел 🙂'; return; }
+  if (!ONLINE) { err.hidden = false; err.textContent = 'Считать КБЖУ получится, когда приложение открыто из бота.'; return; }
+  const b = $('#fs-go'); b.disabled = true; b.textContent = '🤖 Считаю…'; err.hidden = true;
+  try {
+    const j = await call({ api: 'food', text, slot: fsSlot });
+    applyToday(j.today);
+    const e = j.entry;
+    $('#fs-text').value = '';
+    $('#fs-form').hidden = true;
+    const r = $('#fs-res'); r.hidden = false;
+    r.innerHTML = `<div class="sub">${e.slot === 'x' ? 'Записал сверху плана' : 'Записал: ' + SLOT[e.slot].toLowerCase() + ' вместо плана'}</div>
+      <ul class="fres">${e.items.map(x => `<li><span>${esc(x.n)}${x.g ? ` <small>~${x.g} г</small>` : ''}</span><span class="num">${Math.round(x.k)} ккал<small>Б ${x.p} · Ж ${x.f} · У ${x.c}</small></span></li>`).join('')}</ul>
+      <div class="ftot">Итого: ${mline(e)}</div>
+      ${e.note ? `<div class="sub">${esc(e.note)}</div>` : ''}
+      ${j.tip ? `<div class="tipbox" style="margin-top:10px">💡 ${esc(j.tip)}</div>` : ''}
+      <button class="btn dark" id="fs-done" style="margin-top:12px">Готово</button>`;
+    $('#fs-done').addEventListener('click', closeFood);
+    buzz('ok'); renderFood();
+  } catch (e) { err.hidden = false; err.textContent = e.message === 'auth' ? 'Не узнал тебя — открой приложение из бота.' : e.message || 'Не получилось, попробуй ещё раз.'; }
+  b.disabled = false; b.textContent = '🧮 Посчитать и записать';
+});
+async function delExtra(id) {
+  if (!ONLINE) { setExtras(extras.filter(e => e.id !== id)); renderFood(); return; }
+  setSync('', 'удаляю…');
+  try { const j = await call({ api: 'fooddel', id }); applyToday(j.today); renderFood(); setSync('ok', 'в таблице'); buzz('tap'); }
+  catch (e) { setSync('err', 'не удалилось'); }
+}
+function renderProgress() {
+  const e = sumX(extras), rep = replacedSet();
+  meals().forEach(meal => { if (st.meals[meal.id] && !rep.has(meal.id)) { const m = macros(meal.items); for (const x in e) e[x] += m[x]; } });
+  const rows = [['p', 'Белки', 'г', '--prot'], ['f', 'Жиры', 'г', '--fat'], ['c', 'Углеводы', 'г', '--carb'], ['k', 'Калории', 'ккал', '--kcal']];
+  $('#bars').innerHTML = rows.map(([k, label, u, col]) => `<div><div class="bar-top"><span>${label}</span><span class="num"><b>${k === 'k' ? Math.round(e[k]) : fmt(e[k])}</b> / ${TARGET[k]} ${u}</span></div><div class="track"><div class="fill" style="width:${Math.min(100, e[k] / TARGET[k] * 100)}%;background:var(${col})"></div></div></div>`).join('');
+  $('#pct').textContent = Math.round(Math.min(100, e.k / TARGET.k * 100)) + '%';
+  $('#dots').innerHTML = meals().map(m => `<span class="dot${rep.has(m.id) ? ' on repl' : st.meals[m.id] ? ' on' : ''}" title="${m.t}"></span>`).join('');
+}
+function renderSupps() {
+  const box = $('#supps'); box.innerHTML = '';
+  PLAN.supps.forEach(s => {
+    const b = document.createElement('button'); b.className = 'chk'; b.setAttribute('aria-pressed', !!st.supps[s.id]);
+    b.innerHTML = `<span class="box">✓</span><span>${s.t}<small>${s.s}</small></span>`;
+    b.addEventListener('click', () => { buzz('tap'); st.supps[s.id] = !st.supps[s.id]; saveDay(true); renderSupps(); });
+    box.appendChild(b);
+  });
+}
+function renderWater() {
+  const w = $('#water'); w.innerHTML = '';
+  for (let i = 1; i <= 8; i++) {
+    const g = document.createElement('button'); g.className = 'glass' + (i <= st.water ? ' on' : ''); g.setAttribute('aria-label', 'Стакан ' + i);
+    g.addEventListener('click', () => { buzz('tap'); st.water = st.water === i ? i - 1 : i; saveDay(); renderWater(); if (st.water === 8) confetti(); });
+    w.appendChild(g);
+  }
+  $('#water-n').textContent = st.water;
+}
+function shopping() {
+  const tot = {};
+  ['rice', 'buck'].forEach(t => PLAN.days[t].meals.forEach(m => m.items.forEach(([k, g]) => { tot[k] = (tot[k] || 0) + g * plan[t]; })));
+  const L = [], add = (k, q, s) => { if (tot[k] > 0) L.push({ e: FOOD[k].e, n: FOOD[k].n, q, s }); };
+  add('rice', `${Math.ceil(tot.rice / 125)} пакет.`, `по 125 г · ${fmt(tot.rice)} г`);
+  add('buck', `${Math.ceil(tot.buck / 100)} пакет.`, `по 100 г · ${fmt(tot.buck)} г`);
+  add('chick', `${fmt(tot.chick / 1000)} кг`, `≈ ${Math.ceil(tot.chick / 500)} уп. по 500 г`);
+  add('egg', `${Math.round(tot.egg / 50)} шт`, `≈ ${Math.ceil(tot.egg / 50 / 15)} уп. по 15`);
+  add('oats', `${Math.round(tot.oats)} г`, `≈ ${Math.ceil(tot.oats / 500)} пачк. по 500 г`);
+  add('berr', `${Math.round(tot.berr)} г`, 'замороженный микс');
+  add('banana', `${Math.round(tot.banana / 110)} шт`, `≈ ${fmt(tot.banana / 1000)} кг`);
+  add('gy', `${Math.round(tot.gy)} г`, 'натуральный, 0–2%');
+  add('tvor', `${Math.round(tot.tvor)} г`, `≈ ${Math.ceil(tot.tvor / 500)} пачк. по 500 г`);
+  add('prot', `${Math.round(tot.prot)} г`, `${Math.round(tot.prot / 30)} мерных ложек`);
+  add('tom', `${fmt(tot.tom / 1000)} кг`, '');
+  add('cuc', `${fmt(tot.cuc / 1000)} кг`, '');
+  add('papr', `${fmt(tot.papr / 1000)} кг`, `≈ ${Math.ceil(tot.papr / 200)} крупных`);
+  add('broc', `${fmt(tot.broc / 1000)} кг`, `≈ ${Math.ceil(tot.broc / 400)} пачк. по 400 г, заморож.`);
+  add('lett', `${Math.round(tot.lett)} г`, `≈ ${Math.ceil(tot.lett / 180)} кочан.`);
+  add('oil', `${Math.round(tot.oil)} г`, 'масло');
+  return L;
+}
+function renderShop() {
+  $('#n-rice').textContent = plan.rice; $('#n-buck').textContent = plan.buck;
+  $('#shop').innerHTML = shopping().map(x => `<li><span class="em" aria-hidden="true">${x.e}</span><span class="what">${x.n}</span><span class="q num">${x.q}${x.s ? `<small>${x.s}</small>` : ''}</span></li>`).join('');
+}
+document.querySelectorAll('.stepper button').forEach(b => b.addEventListener('click', () => {
+  const t = b.dataset.t; plan[t] = Math.max(0, Math.min(14, plan[t] + Number(b.dataset.d))); store('plan', plan); renderShop(); buzz('tap');
+}));
+$('#copy').addEventListener('click', async () => {
+  const txt = 'Покупки (' + plan.rice + ' рис. + ' + plan.buck + ' греч. дней):\n' + shopping().map(x => `${x.e} ${x.n}: ${x.q}${x.s ? ' (' + x.s + ')' : ''}`).join('\n');
+  try { await navigator.clipboard.writeText(txt); $('#copy').textContent = '✅ Скопировано'; }
+  catch (e) { $('#copy').textContent = 'Не вышло скопировать, выдели список вручную'; }
+  setTimeout(() => $('#copy').textContent = '📋 Скопировать список', 2000);
+});
+$('#sw-rice').addEventListener('click', () => { if (st.day === 'rice') return; st.day = 'rice'; st.meals = {}; saveDay(true); renderFood(); buzz('tap'); });
+$('#sw-buck').addEventListener('click', () => { if (st.day === 'buck') return; st.day = 'buck'; st.meals = {}; saveDay(true); renderFood(); buzz('tap'); });
+$('#reset').addEventListener('click', () => { st = { date: todayKey, day: st.day, meals: {}, supps: {}, water: 0 }; saveDay(); renderFood(); });
+function renderFood() { renderFoodHeader(); renderMeals(); renderProgress(); renderSupps(); renderWater(); }
+
+// ---------- GYM ----------
+// draft: что вбито в форму. ex[k] = { n: временная замена (или нет), sets: [{w, r}], done }
+let draft = load('gym-draft', { idx: -1, ex: {} });
+let gymView = 'auto';   // auto: если сегодня уже тренился — показываем итог; next: следующая; edit: правка сегодняшней
+let sheetSlot = -1;
+function curIdx() { return (Number(srv.gymNext) || 0) % PROGRAM.length; }
+function viewIdx() { return gymView === 'edit' && srv.doneToday ? srv.doneToday.idx : curIdx(); }
+function restSec(r) {
+  const s = String(r).toLowerCase();
+  const sec = s.match(/^(\d+)\s*сек/); if (sec) return Number(sec[1]);
+  const m = s.match(/^(\d+)(?:[.,](\d{1,2}))?\s*мин/); if (!m) return 90;
+  return Number(m[1]) * 60 + (m[2] ? Number(m[2].padEnd(2, '0')) : 0);
+}
+const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const numIn = v => { const x = String(v == null ? '' : v).replace(',', '.').trim(); return x !== '' && !isNaN(x) ? Number(x) : null; };
+function spark(points, w = 240, h = 44) {
+  points = (points || []).filter(p => p.w != null);
+  if (points.length < 2) return '';
+  const v = points.map(p => p.w); const lo = Math.min(...v), hi = Math.max(...v), span = hi - lo || 1;
+  const X = i => 4 + i * (w - 8) / (points.length - 1), Y = x => hi === lo ? h / 2 : h - 6 - (x - lo) * (h - 12) / span;
+  const pts = points.map((p, i) => `${X(i)},${Y(p.w)}`).join(' ');
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polygon points="${X(0)},${h} ${pts} ${X(points.length - 1)},${h}" fill="var(--m3)" opacity=".13"/><polyline points="${pts}" fill="none" stroke="var(--m3)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="${X(points.length - 1)}" cy="${Y(v[v.length - 1])}" r="4" fill="var(--m3)"/></svg>`;
+}
+function deltaBadge(points) {
+  points = (points || []).filter(p => p.w != null);
+  if (points.length < 2) return '';
+  const d = Math.round((points[points.length - 1].w - points[0].w) * 2) / 2;
+  const since = points[0].d.slice(8, 10) + '.' + points[0].d.slice(5, 7);
+  return `<span class="delta ${d > 0 ? 'pos' : d < 0 ? 'neg' : 'zero'} num">${d > 0 ? '+' : d < 0 ? '−' : '±'}${fmt(Math.abs(d))} кг с ${since}</span>`;
+}
+const T_ICON = { up: '🔼', keep: '🎯', down: '🔽', stall: '⚠️', new: '🆕', est: '🧮', deload: '🧘' };
+
+/** История для советов — без сегодняшних записей той тренировки, что сейчас на экране (её ты как раз делаешь). */
+function histOf(name, idx) { if (idx == null) idx = viewIdx(); return ((srv.lifts || {})[name] || []).filter(h => !(h.d === todayKey && (h.i == null || h.i === idx + 1))); }
+function histMap(idx) { const H = {}; Object.keys(srv.lifts || {}).forEach(n => { H[n] = histOf(n, idx); }); return H; }
+/** Упражнение в слоте k с учётом постоянной и временной замены. */
+function exAt(idx, k) {
+  const base = PROGRAM[idx].ex[k];
+  const temp = (draft.ex[k] || {}).n;
+  const perm = (srv.swaps || {})[base.n];
+  return swapEx_(base, temp || perm || null);
+}
+function adviceFor(ex, idx) { return adviseExercise_(ex, histOf(ex.n, idx), PROGRAM[idx], estFor_(ex, histMap(idx))); }
+function lastOf(name, idx) { const h = histOf(name, idx); return h.length ? h[h.length - 1] : null; }
+
+function freshSets(ex, idx, sets) {
+  if (sets && sets.length) return sets.map(s => ({ w: s.w == null ? '' : fmt(s.w), r: String(s.r) }));
+  const a = adviceFor(ex, idx), l = lastOf(ex.n, idx);
+  const w = a.w != null ? a.w : l && l.w != null ? l.w : null;
+  return [{ w: w == null ? '' : fmt(w), r: '' }];
+}
+/** Заполнить форму: из сегодняшних записей (бот/прошлое сохранение) или с нуля. */
+function resetDraft(idx, log) {
+  draft = { idx, mode: gymView === 'edit' ? 'edit' : 'next', ex: {} };
+  PROGRAM[idx].ex.forEach((base, k) => {
+    const L = (log || {})[base.n];
+    const perm = (srv.swaps || {})[base.n];
+    draft.ex[k] = {};
+    if (L && L.n !== (perm || base.n)) draft.ex[k].n = L.n;
+    draft.ex[k].sets = freshSets(exAt(idx, k), idx, L && L.sets);
+    if (L) draft.ex[k].done = true;
+  });
+  store('gym-draft', draft);
+}
+/** Подтянуть то, что записал в чате, если в форме это упражнение ещё пустое. */
+function mergeLog(idx, log) {
+  if (draft.idx !== idx) return;
+  PROGRAM[idx].ex.forEach((base, k) => {
+    const L = (log || {})[base.n]; const d = draft.ex[k] || (draft.ex[k] = {});
+    const empty = !(d.sets || []).some(s => String(s.r || '').trim());
+    if (L && empty) { if (L.n !== ((srv.swaps || {})[base.n] || base.n)) d.n = L.n; d.sets = freshSets(null, idx, L.sets); d.done = true; }
+  });
+  store('gym-draft', draft);
+}
+function migrateDraft() {   // старый формат {w, reps}
+  Object.values(draft.ex || {}).forEach(d => {
+    if (d.sets || (d.w == null && d.reps == null)) return;
+    const reps = String(d.reps || '').match(/\d+/g) || [];
+    d.sets = reps.length ? reps.map((r, j) => ({ w: j === 0 ? (d.w || '') : '', r })) : [{ w: d.w || '', r: '' }];
+  });
+}
+
+function renderDone() {
+  const D = srv.doneToday;
+  const card = $('#gym-done-card');
+  if (!D || gymView === 'edit') { card.hidden = true; return; }
+  card.hidden = false;
+  $('#gd-title').textContent = '✅ ' + D.title + ' — сделано';
+  const W = PROGRAM[D.idx];
+  const rows = W.ex.map(base => { const L = (D.log || {})[base.n]; return L ? `<li>${esc(L.n)}${L.n !== base.n ? `<small>вместо «${esc(base.n)}»</small>` : ''}<small>${esc(setsText_(L.sets))}</small></li>` : ''; }).join('');
+  $('#gd-list').innerHTML = rows || '<li><small>Веса не записаны — можно дописать через «Исправить»</small></li>';
+  $('#gd-analysis').textContent = D.analysis || ''; $('#gd-analysis').hidden = !D.analysis;
+  $('#gd-next').textContent = gymView === 'next' ? 'Скрыть следующую тренировку' : `Следующая по очереди: ${PROGRAM[curIdx()].title} →`;
+}
+
+function renderGym() {
+  if (gymView === 'edit' && !srv.doneToday) gymView = 'auto';
+  const showMain = !srv.doneToday || gymView !== 'auto';
+  renderDone();
+  $('#gym-main').hidden = !showMain;
+  renderHistory();
+  if (!showMain) return;
+  const i = viewIdx(), w = PROGRAM[i], edit = gymView === 'edit';
+  migrateDraft();
+  if (draft.idx !== i || (draft.mode === 'edit') !== edit) resetDraft(i, edit ? srv.doneToday.log : srv.todayLog);
+  $('#gym-label').textContent = edit ? `Правка сегодняшней · ${w.label}` : `${w.label} · ${i + 1} из ${PROGRAM.length} в цикле`;
+  $('#gym-title').textContent = w.title;
+  $('#gym-chips').innerHTML = `<span class="chip ${w.light ? 'c' : 'p'}">${esc(w.tip || (w.light ? 'разгрузка' : 'старайся +1–2,5 кг'))}</span><span class="chip ghost">${w.ex.length} упражнений</span>`;
+  $('#gym-tipbtn').hidden = edit; $('#gym-howto').hidden = edit; $('#gym-skip').hidden = edit; $('#gym-cancel-edit').hidden = !edit;
+  $('#gym-finish').textContent = edit ? '💾 Сохранить исправления' : '✅ Тренировка завершена';
+  const box = $('#exercises'); box.innerHTML = '';
+  w.ex.forEach((base, k) => box.appendChild(exCard(i, k)));
+  gymProgress();
+}
+
+function exCard(i, k) {
+  const base = PROGRAM[i].ex[k], ex = exAt(i, k);
+  const d = draft.ex[k] || (draft.ex[k] = { sets: freshSets(ex, i) });
+  if (!d.sets || !d.sets.length) d.sets = freshSets(ex, i);
+  const adv = adviceFor(ex, i), last = lastOf(ex.n, i), pts = (srv.lifts || {})[ex.n];
+  const bw = isBw_(ex);
+  const { sets } = repRange_(ex.s);
+  const nRows = Math.max(sets, d.sets.length);
+  const perm = (srv.swaps || {})[base.n];
+  const el = document.createElement('article'); el.className = 'ex' + (d.done ? ' done' : '');
+  let rows = '';
+  for (let j = 0; j < nRows; j++) {
+    const s = d.sets[j] || { w: '', r: '' };
+    let inh = ''; for (let q = j - 1; q >= 0 && !inh; q--) inh = (d.sets[q] || {}).w || '';
+    rows += `<div class="setrow"><b>${j + 1}</b><input inputmode="decimal" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="${esc(inh || (bw ? 'свой' : 'кг'))}" aria-label="Подход ${j + 1}, вес"><span>×</span><input inputmode="numeric" data-j="${j}" data-f="r" value="${esc(s.r)}" placeholder="${j < sets ? esc(String(adv.goal || '').split(', ')[j] || '') : ''}" aria-label="Подход ${j + 1}, повторы"></div>`;
+  }
+  el.innerHTML = `
+    <div class="ex-head"><div class="ex-n">${k + 1}</div><div><div class="ex-name">${esc(ex.n)}</div><div class="ex-sets">${esc(ex.s)}</div></div><button class="tick" aria-label="Упражнение сделано">✓</button></div>
+    ${ex.swapped ? `<div class="swapped">🔁 вместо «${esc(base.n)}»${perm === ex.n && !(d.n) ? ' · навсегда' : ''}<button data-act="unswap">вернуть</button>${ex.note ? `<br><small>${esc(ex.note)}</small>` : ''}</div>` : ''}
+    <div class="chips"><span class="chip c">ЗДО ${ex.z}</span><span class="chip ghost">отдых ${esc(ex.r)}</span></div>
+    ${ex.c ? `<div class="ex-c">${esc(ex.c)}</div>` : ''}
+    <div class="target ${adv.kind}">${T_ICON[adv.kind] || '🎯'} ${adv.w != null ? 'Сегодня: ' + fmt(adv.w) + ' кг' : 'Сегодня'}<small>${esc(adv.text)}</small></div>
+    <div class="last${last ? '' : ' none'}">${last ? 'В прошлый раз: ' + esc(setsText_(setsOf_(last))) : 'Первый раз — подбери вес по ощущениям'}</div>
+    ${pts && pts.filter(p => p.w != null).length > 1 ? `<div class="spark">${spark(pts)}${deltaBadge(pts)}</div>` : ''}
+    <div class="setrows"><div class="sethead"><span>№</span><span>${bw ? 'Доп. вес, кг' : 'Вес, кг'}</span><span></span><span>Повторы</span></div>${rows}</div>
+    <button class="addset" data-act="add">＋ подход</button>
+    <div class="ex-btns">
+      <button class="btn light" style="--c:var(--m3)" data-act="rest">⏱ ${mmss(restSec(ex.r))}</button>
+      ${ex.v ? `<a class="btn dark vid" href="${esc(ex.v)}" target="_blank" rel="noopener" style="color:var(--bg);margin:0">▶ Техника</a>` : '<span></span>'}
+      <button class="btn" style="--c:var(--m1)" data-act="swap">🔁 Заменить</button>
+    </div>`;
+  el.querySelectorAll('.setrow input').forEach(inp => inp.addEventListener('input', () => {
+    const j = Number(inp.dataset.j);
+    while (d.sets.length <= j) d.sets.push({ w: '', r: '' });
+    d.sets[j][inp.dataset.f] = inp.value;
+    if (inp.dataset.f === 'w') el.querySelectorAll('.setrow input[data-f="w"]').forEach(x => {   // подсказка веса в следующих подходах
+      const jj = Number(x.dataset.j); if (jj <= j) return;
+      let inh = ''; for (let q = jj - 1; q >= 0 && !inh; q--) inh = (d.sets[q] || {}).w || ''; x.placeholder = inh || (bw ? 'свой' : 'кг');
+    });
+    if (inp.dataset.f === 'r' && inp.value && !d.done && d.sets.filter(s => String(s.r || '').trim()).length >= sets) { d.done = true; el.classList.add('done'); gymProgress(); }
+    store('gym-draft', draft);
+  }));
+  el.querySelector('.tick').addEventListener('click', () => {
+    d.done = !d.done; store('gym-draft', draft);
+    el.classList.toggle('done', d.done); buzz(d.done ? 'ok' : 'tap'); gymProgress();
+  });
+  el.querySelector('[data-act="add"]').addEventListener('click', () => { d.sets.push({ w: '', r: '' }); store('gym-draft', draft); el.replaceWith(exCard(i, k)); buzz('tap'); });
+  el.querySelector('[data-act="rest"]').addEventListener('click', () => startTimer(restSec(ex.r), ex.n));
+  el.querySelector('[data-act="swap"]').addEventListener('click', () => openSwap(i, k));
+  const un = el.querySelector('[data-act="unswap"]');
+  if (un) un.addEventListener('click', () => chooseSwap(i, k, base.n, perm && !d.n));
+  const v = el.querySelector('a.vid');
+  if (v && tg && tg.openLink) v.addEventListener('click', ev => { ev.preventDefault(); tg.openLink(ex.v); });
+  return el;
+}
+
+// ----- замена упражнения -----
+function openSwap(i, k) {
+  sheetSlot = k;
+  const base = PROGRAM[i].ex[k], cur = exAt(i, k);
+  const used = new Set(PROGRAM[i].ex.map((_, q) => q === k ? '' : exAt(i, q).n));
+  $('#sh-title').textContent = 'Чем заменить';
+  $('#sh-sub').textContent = `«${base.n}» · ${GROUPS[(CAT[base.n] || {}).g] || ''}. Схема и цель пересчитаются под новое упражнение.`;
+  $('#sh-remember').checked = false;
+  const alts = altsFor_(base.n);
+  const tiers = [[3, '🟢 Полноценная замена'], [2, '🟡 Подойдёт — та же мышца'], [1, '🟠 На крайний случай']];
+  let html = cur.n !== base.n ? `<button class="alt t3" data-n="${esc(base.n)}"><b>↩️ Вернуть: ${esc(base.n)}</b><span class="meta">Как в программе</span></button>` : '';
+  tiers.forEach(([sc, title]) => {
+    const L = alts.filter(a => a.score === sc); if (!L.length) return;
+    html += `<div class="tier">${title}</div>` + L.map(a => {
+      const ex = swapEx_(base, a.n), adv = adviceFor(ex, i), isCur = a.n === cur.n, busy = used.has(a.n);
+      const goal = adv.w != null ? `🎯 ~${fmt(adv.w)} кг` : adv.kind === 'new' ? '🆕 вес подберёшь' : '';
+      return `<button class="alt t${sc}${isCur ? ' cur' : ''}" data-n="${esc(a.n)}"${busy ? ' disabled' : ''}><b>${esc(a.n)}${isCur ? ' · сейчас' : ''}</b><span class="meta">${esc(a.why)}</span><span class="meta">${esc(ex.s)}${goal ? ' · ' + goal : ''}${busy ? ' · уже есть в этой тренировке' : ''}</span></button>`;
+    }).join('');
+  });
+  const no = noGroupsFor_(base.n);
+  if (no.length) html += `<div class="nogo">❌ Не заменит — другие мышцы: ${esc(no.join(', '))}</div>`;
+  $('#sh-list').innerHTML = html;
+  $('#sh-list').querySelectorAll('.alt').forEach(b => b.addEventListener('click', () => chooseSwap(i, k, b.dataset.n, $('#sh-remember').checked)));
+  $('#sheet').hidden = false; buzz('tap');
+}
+function closeSwap() { $('#sheet').hidden = true; sheetSlot = -1; }
+$('#sh-close').addEventListener('click', closeSwap);
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSwap(); });
+
+async function chooseSwap(i, k, name, remember) {
+  const base = PROGRAM[i].ex[k], d = draft.ex[k] || (draft.ex[k] = {});
+  const perm = (srv.swaps || {})[base.n];
+  closeSwap();
+  if (remember || (name === base.n && perm)) {
+    // постоянная замена (или отмена постоянной) — через сервер
+    const to = name === base.n ? '' : name;
+    if (ONLINE) {
+      try { const j = await call({ api: 'swap', from: base.n, to }); applyState(j.data); }
+      catch (e) { setSync('err', 'замена не сохранилась'); return; }
+    } else { srv.swaps = Object.assign({}, srv.swaps); if (to) srv.swaps[base.n] = to; else delete srv.swaps[base.n]; store('srv', srv); }
+    delete d.n;
+  } else {
+    if (name === (perm || base.n)) delete d.n; else d.n = name;
+  }
+  d.sets = freshSets(exAt(i, k), i); d.done = false;
+  store('gym-draft', draft); buzz('ok'); renderGym();
+}
+
+function renderHistory() {
+  const L = srv.lifts || {};
+  const names = Object.keys(L).filter(n => L[n].some(p => p.w != null)).sort((a, b) => (L[b].length - L[a].length));
+  $('#gym-prog').innerHTML = names.map(n => { const p = L[n].filter(x => x.w != null), l = p[p.length - 1];
+    return `<li><div class="pn"><span>${esc(n)}</span><span class="num">${fmt(l.w)} кг</span></div>${p.length > 1 ? `<div class="spark">${spark(p, 300, 48)}${deltaBadge(p)}</div>` : '<div class="sub">Одна запись — график появится со второй</div>'}</li>`; }).join('') || '<li><span class="sub">Записывай веса — тут вырастут графики по каждому упражнению</span></li>';
+  $('#gym-hist').innerHTML = (srv.history || []).slice(-6).reverse().map(h => `<li><span>${esc(h.t)}</span><span class="num">${h.d.slice(8, 10)}.${h.d.slice(5, 7)}</span></li>`).join('') || '<li><span class="sub">Пока пусто — первая тренировка впереди</span></li>';
+}
+function gymProgress() {
+  const w = PROGRAM[viewIdx()];
+  const n = w.ex.filter((_, k) => (draft.ex[k] || {}).done).length;
+  $('#gym-done').textContent = n; $('#gym-total').textContent = w.ex.length;
+  $('#gym-fill').style.width = (n / w.ex.length * 100) + '%';
+}
+/** Собрать подходы для отправки: пустой вес = вес прошлого подхода. */
+function collectSets(i) {
+  return PROGRAM[i].ex.map((base, k) => {
+    const ex = exAt(i, k), d = draft.ex[k] || {};
+    let prevW = null; const sets = [];
+    (d.sets || []).forEach(s => {
+      let w = numIn(s.w); if (w == null) w = prevW; prevW = w;
+      const r = numIn(s.r); if (r && r > 0) sets.push({ w, r: Math.round(r) });
+    });
+    return { slot: base.n, n: ex.n, sets };
+  }).filter(x => x.sets.length);
+}
+$('#gym-finish').addEventListener('click', async () => {
+  const i = viewIdx(), w = PROGRAM[i], edit = gymView === 'edit';
+  const sets = collectSets(i);
+  const btn = $('#gym-finish'); btn.disabled = true; btn.textContent = 'Записываю…';
+  try {
+    if (ONLINE) {
+      const j = await call({ api: 'gym', data: JSON.stringify({ idx: i, sets }) });
+      applyState(j.data);
+    } else {
+      const log = {}; sets.forEach(s => { log[s.slot] = { n: s.n, sets: s.sets }; (srv.lifts[s.n] = srv.lifts[s.n] || []).push({ d: todayKey, i: i + 1, w: workW_(s.sets), sets: s.sets }); });
+      srv.doneToday = { idx: i, title: w.title, label: w.label, analysis: 'Демо: разбор приходит, когда приложение открыто из бота.', log }; srv.doneDate = todayKey;
+      if (!edit) { srv.gymNext = (i + 1) % PROGRAM.length; srv.history = (srv.history || []).concat([{ d: todayKey, i: i + 1, t: w.title + ' · ' + w.label }]); }
+      store('srv', srv);
+    }
+    $('#gym-tip').hidden = true;
+    draft = { idx: -1, ex: {} }; store('gym-draft', draft);
+    gymView = 'auto';
+    buzz('ok'); if (!edit) confetti(); renderGym(); window.scrollTo(0, 0);
+  } catch (e) { btn.textContent = 'Не сохранилось, жми ещё раз'; }
+  setTimeout(() => { btn.disabled = false; btn.textContent = gymView === 'edit' ? '💾 Сохранить исправления' : '✅ Тренировка завершена'; }, 2500);
+});
+$('#gd-edit').addEventListener('click', () => { gymView = 'edit'; draft = { idx: -1, ex: {} }; renderGym(); $('#gym-main').scrollIntoView({ behavior: 'smooth' }); buzz('tap'); });
+$('#gd-next').addEventListener('click', () => { gymView = gymView === 'next' ? 'auto' : 'next'; renderGym(); if (gymView === 'next') $('#gym-main').scrollIntoView({ behavior: 'smooth' }); buzz('tap'); });
+$('#gym-cancel-edit').addEventListener('click', () => { gymView = 'auto'; draft = { idx: -1, ex: {} }; store('gym-draft', draft); renderGym(); window.scrollTo(0, 0); });
+$('#gym-skip').addEventListener('click', async () => {
+  try { if (ONLINE) { const j = await call({ api: 'gymskip' }); srv.gymNext = j.next; } else srv.gymNext = (curIdx() + 1) % PROGRAM.length; store('srv', srv); renderGym(); buzz('tap'); } catch (e) {}
+});
+
+$('#gym-tipbtn').addEventListener('click', async () => {
+  const box = $('#gym-tip'), b = $('#gym-tipbtn');
+  if (!ONLINE) { box.hidden = false; box.textContent = 'Совет ИИ работает, когда открываешь приложение из бота.'; return; }
+  b.disabled = true; b.textContent = '🤖 Думаю…';
+  try { const j = await call({ api: 'gymtip' }); box.textContent = j.tip; box.hidden = false; buzz('ok'); }
+  catch (e) { box.hidden = false; box.textContent = 'ИИ сейчас не ответил, попробуй ещё раз.'; }
+  b.disabled = false; b.textContent = '🤖 Совет на сегодня';
+});
+
+// timer
+let tLeft = 0, tTotal = 1, tInt = null;
+function startTimer(sec, name) {
+  tLeft = sec; tTotal = sec; $('#timer-ex').textContent = 'Отдых · ' + name; $('#timer').classList.add('on'); drawTimer(); buzz('tap');
+  clearInterval(tInt); tInt = setInterval(() => { tLeft--; drawTimer(); if (tLeft <= 0) { stopTimer(); buzz('ok'); if (navigator.vibrate) try { navigator.vibrate([200, 100, 200]); } catch (e) {} } }, 1000);
+}
+function drawTimer() { $('#timer-t').textContent = mmss(Math.max(0, tLeft)); $('#ring').setAttribute('stroke-dashoffset', 276.5 * (1 - Math.max(0, tLeft) / tTotal)); }
+function stopTimer() { clearInterval(tInt); $('#timer').classList.remove('on'); }
+$('#t-stop').addEventListener('click', stopTimer);
+$('#t-plus').addEventListener('click', () => { tLeft += 15; tTotal = Math.max(tTotal, tLeft); drawTimer(); });
+$('#t-minus').addEventListener('click', () => { tLeft = Math.max(1, tLeft - 15); drawTimer(); });
+
+// ---------- WEIGHT ----------
+function renderWeight() {
+  const W = srv.weights || [];
+  const last = W[W.length - 1];
+  $('#w-now').textContent = last ? fmt(last.w) + ' кг' : '—';
+  const lw = [...W].reverse().find(x => x.waist);
+  $('#w-waist').textContent = lw ? 'талия ' + fmt(lw.waist) + ' см' : '';
+  if (srv.verdict) $('#w-verdict').textContent = srv.verdict;
+  $('#w-list').innerHTML = W.slice(-8).reverse().map(x => `<li><span class="num">${x.d.slice(8, 10)}.${x.d.slice(5, 7)}</span><span class="num">${fmt(x.w)} кг${x.waist ? ' · ' + fmt(x.waist) + ' см' : ''}</span></li>`).join('') || '<li><span class="sub">Записей пока нет</span></li>';
+  drawChart(W.slice(-16));
+}
+function drawChart(W) {
+  const svg = $('#chart'); const w = 340, h = 170, pl = 34, pr = 10, pt = 12, pb = 24;
+  if (W.length < 2) { svg.innerHTML = `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" fill="var(--muted)" font-size="13" font-weight="700">График появится после 2 взвешиваний</text>`; return; }
+  const vals = W.map(x => x.w); let lo = Math.floor(Math.min(...vals) - .5), hi = Math.ceil(Math.max(...vals) + .5);
+  const X = i => pl + i * (w - pl - pr) / (W.length - 1), Y = v => pt + (hi - v) * (h - pt - pb) / (hi - lo);
+  let g = '';
+  for (let v = lo; v <= hi; v += Math.max(1, Math.round((hi - lo) / 4))) g += `<line x1="${pl}" x2="${w - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`;
+  const pts = W.map((x, i) => `${X(i)},${Y(x.w)}`).join(' ');
+  const area = `${X(0)},${h - pb} ${pts} ${X(W.length - 1)},${h - pb}`;
+  g += `<polygon points="${area}" fill="var(--kcal)" opacity=".12"/><polyline points="${pts}" fill="none" stroke="var(--kcal)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  W.forEach((x, i) => { g += `<circle cx="${X(i)}" cy="${Y(x.w)}" r="${i === W.length - 1 ? 5.5 : 3.5}" fill="var(--kcal)"/>`; });
+  [0, W.length - 1].forEach(i => { g += `<text x="${X(i)}" y="${h - 6}" text-anchor="${i ? 'end' : 'start'}" font-size="11" fill="var(--muted)">${W[i].d.slice(8, 10)}.${W[i].d.slice(5, 7)}</text>`; });
+  svg.innerHTML = g;
+}
+$('#wform').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const w = Number(String($('#w-in').value).replace(',', '.')); const waist = String($('#waist-in').value).replace(',', '.');
+  if (!(w >= 30 && w <= 200)) { $('#w-in').focus(); $('#w-verdict').textContent = 'Впиши вес числом, например 64,8'; return; }
+  const btn = ev.submitter || $('#wform button'); btn.textContent = 'Сохраняю…';
+  try {
+    if (ONLINE) { const j = await call({ api: 'weight', w: String(w), waist }); srv.weights = j.weights; srv.verdict = j.verdict; }
+    else { srv.weights = (srv.weights || []).concat([{ d: todayKey, w, waist: waist ? Number(waist) : null }]); }
+    store('srv', srv); $('#w-in').value = ''; $('#waist-in').value = ''; renderWeight(); buzz('ok'); btn.textContent = '✅ Записал';
+  } catch (e) { btn.textContent = 'Не сохранилось, жми ещё раз'; }
+  setTimeout(() => btn.textContent = '💾 Сохранить', 2000);
+});
+
+// ---------- confetti ----------
+function confetti() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = $('#confetti'), ctx = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight;
+  const cols = ['#ff5d73', '#ffb020', '#18b3a4', '#7a5cff', '#3d8bff', '#21c46b'];
+  const P = Array.from({ length: 140 }, () => ({ x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - .5) * 14, vy: Math.random() * -12 - 4, s: Math.random() * 7 + 4, c: cols[Math.random() * cols.length | 0], r: Math.random() * 6 }));
+  let t = 0; (function f() { ctx.clearRect(0, 0, cv.width, cv.height);
+    P.forEach(p => { p.vy += .35; p.x += p.vx; p.y += p.vy; p.r += .1; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore(); });
+    if (++t < 120) requestAnimationFrame(f); else ctx.clearRect(0, 0, cv.width, cv.height); })();
+}
+
+function applyState(d) {
+  if (!d) return;
+  srv = { gymNext: d.gymNext, last: d.last || {}, history: d.history || [], weights: d.weights || [], verdict: d.verdict || '',
+    lifts: d.lifts || {}, targets: d.targets || {}, todayLog: d.todayLog || {}, doneToday: d.doneToday || null, doneDate: todayKey, swaps: d.swaps || {} };
+  store('srv', srv);
+  mergeLog(curIdx(), srv.todayLog);
+}
+// ---------- start ----------
+renderFood(); renderShop(); renderGym(); renderWeight();
+const startTab = (location.hash || '').slice(1);
+if (['gym', 'weight'].includes(startTab)) showTab(startTab);
+if (ONLINE) {
+  setSync('', 'загружаю…');
+  call({ api: 'state' }).then(j => {
+    const d = j.data;
+    if (d.today && d.today.date === todayKey) {
+      const local = load('day-' + todayKey, null);
+      setExtras(d.today.extras || []);
+      if (local && local._dirty) { st = local; savePending = true; pushDay(false); }   // прошлое сохранение не дошло — дожимаем
+      else st = { ...d.today };
+      delete st.extras;
+    }
+    applyState(d);
+    store('day-' + todayKey, st);
+    renderFood(); renderGym(); renderWeight(); setSync('ok', 'в таблице');
+  }).catch(e => setSync('err', e.message === 'auth' ? 'не узнал тебя' : 'нет связи'));
+} else setSync('', API ? 'открой из бота' : 'демо, без синхронизации');
 </script>
 </body>
 </html>

@@ -453,7 +453,7 @@ document.addEventListener('click', async e => {
   }
   if (t.id === 'scanBtn') {
     t.disabled = true; t.innerHTML = '<div class="spin" style="width:20px;height:20px;border-width:2px;border-top-color:#fff"></div>Прочёсываю… до 2 минут';
-    try { const r = await call('scan'); S = r; toast(`Новых ${r.added}, оценил ${r.scored}`); } catch (er) { toast(er.message); }
+    try { const r = await call('scan'); S = r; toast(r.busy ? 'Сбор уже идёт' : `Новых ${r.added} — оцениваю, лучшие придут в чат`); } catch (er) { toast(er.message); }
     return render();
   }
   if (t.id === 'addBtn') {
